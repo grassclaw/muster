@@ -80,7 +80,7 @@ func EnsureDaemon(sockPath, cfgDir string) (*Client, error) {
 		}
 		if perr == nil && ver < protocol.ProtocolVersion {
 			snap, serr := c.Snapshot("", 0)
-			if serr == nil && len(snap.Sessions) > 0 {
+			if serr == nil && countLiveSessions(snap.Sessions) > 0 {
 				return c, nil
 			}
 			_ = c.Shutdown()
@@ -144,8 +144,10 @@ func StopSocket(sockPath string, onlyIfIdle bool) (stopped bool, activeSessions 
 	defer func() { _ = c.Close() }()
 
 	if onlyIfIdle {
-		if snap, serr := c.Snapshot("", 0); serr == nil && len(snap.Sessions) > 0 {
-			return false, len(snap.Sessions), nil
+		if snap, serr := c.Snapshot("", 0); serr == nil {
+			if live := countLiveSessions(snap.Sessions); live > 0 {
+				return false, live, nil
+			}
 		}
 	}
 	if err := c.Shutdown(); err != nil {
@@ -154,6 +156,16 @@ func StopSocket(sockPath string, onlyIfIdle bool) (stopped bool, activeSessions 
 	_ = c.Close()
 	waitSocketGone(sockPath, 2*time.Second)
 	return true, 0, nil
+}
+
+func countLiveSessions(sessions []protocol.SessionSummary) int {
+	n := 0
+	for _, s := range sessions {
+		if s.Status != protocol.StatusExited {
+			n++
+		}
+	}
+	return n
 }
 
 func waitSocketGone(sockPath string, timeout time.Duration) bool {

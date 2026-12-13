@@ -416,6 +416,24 @@ func TestDaemonWorkspaceThemeWithoutClobberingSidebar(t *testing.T) {
 	}
 }
 
+func TestCountLiveSessionsIgnoresExited(t *testing.T) {
+	exitedOnly := []protocol.SessionSummary{
+		{ID: "s-1", Status: protocol.StatusExited},
+		{ID: "s-2", Status: protocol.StatusExited},
+	}
+	if got := countLiveSessions(exitedOnly); got != 0 {
+		t.Fatalf("countLiveSessions(exitedOnly) = %d, want 0", got)
+	}
+	mixed := []protocol.SessionSummary{
+		{ID: "s-1", Status: protocol.StatusExited},
+		{ID: "s-2", Status: protocol.StatusWorking},
+		{ID: "s-3", Status: protocol.StatusDone},
+	}
+	if got := countLiveSessions(mixed); got != 2 {
+		t.Fatalf("countLiveSessions(mixed) = %d, want 2", got)
+	}
+}
+
 func waitCapture(t *testing.T, c *Client, sessID, substr string) {
 	t.Helper()
 	deadline := time.Now().Add(3 * time.Second)
