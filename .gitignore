@@ -1,0 +1,11 @@
+# Binaries and build outputs
+/muster
+/bin/
+*.test
+*.out
+*.prof
+
+# Local environment and OS files
+.DS_Store
+*.local.md
+*.local.json

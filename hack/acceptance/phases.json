@@ -1,0 +1,7 @@
+{
+  "_comment": "Machine-readable milestone gate manifest (schema: muster acceptance/phases). Exit 0 means the milestone gate passed. M1-M3 remain honest always-red # MUSTER-SKELETON scripts until implemented.",
+  "M0": { "gate": "hack/acceptance/m0.sh", "tier": "e2e", "requires": ["posix-pty"], "manual": false, "skeleton": false },
+  "M1": { "gate": "hack/acceptance/m1.sh", "tier": "e2e", "requires": ["posix-pty"], "manual": false, "skeleton": true },
+  "M2": { "gate": "hack/acceptance/m2.sh", "tier": "e2e", "requires": ["posix-pty"], "manual": false, "skeleton": true },
+  "M3": { "gate": "hack/acceptance/m3.sh", "tier": "integration", "requires": ["posix-pty"], "manual": false, "skeleton": true }
+}

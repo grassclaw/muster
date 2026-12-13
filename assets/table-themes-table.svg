@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="268" viewBox="0 0 860 268" fill="none">
+  <rect x="0.5" y="0.5" width="859" height="267" rx="10" fill="#0d1118" stroke="#34445c" stroke-opacity="0.55"/>
+  <g transform="translate(20, 16)">
+    <line x1="0" y1="0.75" x2="820" y2="0.75" stroke="#e4eaf4" stroke-opacity="0.72" stroke-width="1.5"/>
+    <rect x="0" y="0" width="32" height="2" fill="#38bdf8"/>
+    <text x="0.0" y="24" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.0">THEME</text>
+    <text x="153.0" y="24" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.0">SURFACE</text>
+    <text x="411.0" y="24" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.0">ACCENTS</text>
+    <text x="820.0" y="24" text-anchor="end" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.0">MODE</text>
+    <line x1="0" y1="35.5" x2="820" y2="35.5" stroke="#4c6282" stroke-width="1"/>
+    <text x="0.0" y="62" text-anchor="start" fill="#e4eaf4" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">obsidian</text>
+    <text x="153.0" y="62" text-anchor="start" fill="#e4eaf4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Deep ink-slate (#0d1118)</text>
+    <text x="411.0" y="62" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="400">Sky · Emerald · Violet</text>
+    <circle cx="710.2" cy="58.5" r="3" fill="#38bdf8"/>
+    <text x="820.0" y="62" text-anchor="end" fill="#38bdf8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">dark (default)</text>
+    <line x1="0" y1="78.5" x2="820" y2="78.5" stroke="#34445c" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="0.0" y="104" text-anchor="start" fill="#e4eaf4" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">amber</text>
+    <text x="153.0" y="104" text-anchor="start" fill="#e4eaf4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Warm espresso (#14110e)</text>
+    <text x="411.0" y="104" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="400">Amber-Gold · Sage · Coral</text>
+    <circle cx="745.8" cy="100.5" r="3" fill="#fbbf24"/>
+    <text x="820.0" y="104" text-anchor="end" fill="#fbbf24" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">dark warm</text>
+    <line x1="0" y1="120.5" x2="820" y2="120.5" stroke="#34445c" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="0.0" y="146" text-anchor="start" fill="#e4eaf4" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">nord</text>
+    <text x="153.0" y="146" text-anchor="start" fill="#e4eaf4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Polar night (#242933)</text>
+    <text x="411.0" y="146" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="400">Frost · Aurora · Yellow</text>
+    <circle cx="745.8" cy="142.5" r="3" fill="#60a5fa"/>
+    <text x="820.0" y="146" text-anchor="end" fill="#60a5fa" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">dark cool</text>
+    <line x1="0" y1="162.5" x2="820" y2="162.5" stroke="#34445c" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="0.0" y="188" text-anchor="start" fill="#e4eaf4" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">paper</text>
+    <text x="153.0" y="188" text-anchor="start" fill="#e4eaf4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Crisp daylight (#f4f6f9)</text>
+    <text x="411.0" y="188" text-anchor="start" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="400">Ocean · Forest · Crimson</text>
+    <circle cx="774.4" cy="184.5" r="3" fill="#34d399"/>
+    <text x="820.0" y="188" text-anchor="end" fill="#34d399" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">light</text>
+    <line x1="0" y1="204.75" x2="820" y2="204.75" stroke="#e4eaf4" stroke-opacity="0.72" stroke-width="1.5"/>
+    <text x="0" y="226" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10" letter-spacing="0.4">TABLE 1 — PERSISTED 24-BIT COLOR THEMES (CYCLE WITH CTRL-B C OR --THEME)</text>
+  </g>
+</svg>

@@ -1,0 +1,316 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grassclaw/markframe/main/spec.schema.json",
+  "palette": "github-slate",
+  "palette_overrides": {
+    "bg": "#0d1118",
+    "card": "#131924",
+    "subcard": "#1a2232",
+    "chip": "#25344d",
+    "border": "#34445c",
+    "border_light": "#4c6282",
+    "fg": "#e4eaf4",
+    "muted": "#9fb0c8",
+    "dim": "#7c8da8",
+    "cyan": "#38bdf8",
+    "blue": "#60a5fa",
+    "violet": "#c084fc",
+    "teal": "#34d399",
+    "amber": "#fbbf24",
+    "coral": "#f87171"
+  },
+  "light_palette": "warm-paper",
+  "light_palette_overrides": {
+    "bg": "#f4f6f9",
+    "card": "#ffffff",
+    "subcard": "#e8edf4",
+    "chip": "#dde5f0",
+    "border": "#cbd5e1",
+    "border_light": "#94a3b8",
+    "fg": "#0f172a",
+    "muted": "#475569",
+    "dim": "#64748b",
+    "cyan": "#0369a1",
+    "blue": "#1d4ed8",
+    "violet": "#7e22ce",
+    "teal": "#047857",
+    "amber": "#b45309",
+    "coral": "#b91c1c"
+  },
+  "attribution": false,
+  "divider": true,
+  "hero": {
+    "wordmark": "◈ muster",
+    "eyebrow": "ZERO-DEP GO 1.23  ·  TERMINAL AGENT MULTIPLEXER",
+    "headline": [
+      "Parallel Claude sessions.",
+      "One terminal, zero bloat."
+    ],
+    "headline_second_accent": "cyan",
+    "subtitle": "Persistent Unix-socket daemon, embedded VT100 truecolor engine, live .claude/ sync, and a themeable TUI — built purely on Go's standard library.",
+    "alt": "muster -- Parallel Claude sessions in one terminal",
+    "chips": [
+      { "label": "Go 1.23 Stdlib", "accent": "cyan" },
+      { "label": "4 Color Themes", "accent": "violet" },
+      { "label": "Live .claude/ Sync", "accent": "teal" }
+    ],
+    "schematic": {
+      "title": "SESSION ENGINE",
+      "left": { "title": "PTY + VT", "sub": "truecolor" },
+      "center": { "title": "DAEMON", "sub1": "unix sock", "sub2": "hooks" },
+      "right": { "title": "TUI", "sub": "4 themes" },
+      "status": "deps: 0  ·  protocol: v4",
+      "status_accent": "teal",
+      "status_pulse": true
+    }
+  },
+  "nav": [
+    { "label": "Preview", "url": "#preview", "accent": "cyan" },
+    { "label": "Architecture", "url": "#architecture", "accent": "blue" },
+    { "label": "Quick Start", "url": "#quick-start", "accent": "teal" },
+    { "label": "Keybindings", "url": "#keybindings", "accent": "violet" },
+    { "label": "Docs", "url": "#documentation", "accent": "amber" }
+  ],
+  "stats": {
+    "variant": "monograph",
+    "eyebrow": "WORKSPACE TELEMETRY  ·  PURE STDLIB BUILD",
+    "items": [
+      {
+        "label": "EXTERNAL DEPS",
+        "value": "0",
+        "detail": "Go 1.23 stdlib only",
+        "accent": "cyan"
+      },
+      {
+        "label": "PACKAGES",
+        "value": "12",
+        "detail": "Race-tested locally",
+        "accent": "teal"
+      },
+      {
+        "label": "THEMES",
+        "value": "4",
+        "detail": "Obsidian · Amber · Nord · Paper",
+        "accent": "violet"
+      },
+      {
+        "label": "PROTOCOL",
+        "value": "v4",
+        "detail": "Unix socket + hooks",
+        "accent": "blue"
+      }
+    ]
+  },
+  "feature": {
+    "eyebrow": "WHAT MUSTER PACKS IN ONE BINARY",
+    "cta": "GETTING STARTED ↗",
+    "url": "./docs/user/getting-started.md",
+    "title": "Full session orchestration without leaving your terminal",
+    "lead": "Tabs sprawl fast when you run parallel coding agents across repos.",
+    "lead_emphasis": "muster keeps every PTY alive in a background daemon with live status pills, import handoff, and direct .claude/ control.",
+    "pillars": [
+      {
+        "label": "01  PROJECTS & SIGNALS",
+        "accent": "cyan",
+        "lines": [
+          "Collapsible sidebar groups",
+          "sessions by repo with live",
+          "busy, blocked & done pills."
+        ]
+      },
+      {
+        "label": "02  CAPTURE & RESUME",
+        "accent": "teal",
+        "lines": [
+          "Search live tabs or past",
+          "transcripts and hand off",
+          "with --resume + scrollback."
+        ]
+      },
+      {
+        "label": "03  TEAMMATES & .CLAUDE",
+        "accent": "violet",
+        "lines": [
+          "Sync .claude/agents/*.md,",
+          "toggle skills or MCPs, and",
+          "launch anywhere via /muster."
+        ]
+      },
+      {
+        "label": "04  PALETTE & THEMES",
+        "accent": "amber",
+        "lines": [
+          "Command Palette (Ctrl-B k),",
+          "1-9 session jump, and 4",
+          "persisted 24-bit palettes."
+        ]
+      }
+    ]
+  },
+  "cards": [
+    {
+      "slug": "design",
+      "eyebrow": "ARCHITECTURE",
+      "title": "docs/DESIGN.md",
+      "url": "./docs/DESIGN.md",
+      "accent": "cyan",
+      "lines": [
+        "POSIX PTY runner, incremental VT100/xterm",
+        "truecolor buffer, and NDJSON socket daemon."
+      ],
+      "footer": "DAEMON  ·  VT100  ·  POSIX PTY"
+    },
+    {
+      "slug": "keybindings",
+      "eyebrow": "NAVIGATION",
+      "title": "Keybindings & Workflows",
+      "url": "./docs/user/keybindings.md",
+      "accent": "violet",
+      "lines": [
+        "Prefix shortcuts, resizable sidebar drag,",
+        "bracketed paste, and pane highlight-copy."
+      ],
+      "footer": "CTRL-B / CTRL-SPACE  ·  MOUSE + COPY"
+    }
+  ],
+  "blocks": {
+    "sec-preview": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "preview",
+      "index": "01",
+      "eyebrow": "INTERFACE",
+      "title": "Terminal UI Preview",
+      "meta": "OBSIDIAN · 4 THEMES",
+      "accent": "cyan"
+    },
+    "sec-architecture": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "architecture",
+      "index": "02",
+      "eyebrow": "PIPELINE",
+      "title": "Zero-Dependency Architecture",
+      "meta": "GO 1.23 STDLIB",
+      "accent": "blue"
+    },
+    "arch-flow": {
+      "type": "diagram",
+      "variant": "schematic",
+      "interactive": false,
+      "title": "SESSION & HOOK DATA FLOW",
+      "meta": "4 STAGES · 0 DEPS",
+      "caption": "FIG 1 — PERSISTENT UNIX-SOCKET DAEMON DECOUPLES AGENT PTYS FROM THE TUI CLIENT",
+      "nodes": [
+        {
+          "title": "HARNESS",
+          "sub1": "claude / codex",
+          "sub2": "hooks + OSC",
+          "accent": "cyan",
+          "arrow_label": "PTY"
+        },
+        {
+          "title": "VT ENGINE",
+          "sub1": "truecolor cells",
+          "sub2": "scrollback",
+          "accent": "blue",
+          "arrow_label": "FRAME"
+        },
+        {
+          "title": "DAEMON",
+          "sub1": "unix socket",
+          "sub2": "prefs + sync",
+          "accent": "violet",
+          "highlight": true,
+          "arrow_label": "NDJSON"
+        },
+        {
+          "title": "TUI / CLI",
+          "sub1": "24-bit canvas",
+          "sub2": "4 themes",
+          "accent": "teal"
+        }
+      ],
+      "status": "detach anytime (Ctrl-B d) · sessions stay alive in the background daemon",
+      "status_accent": "teal"
+    },
+    "concept-note": {
+      "type": "callout",
+      "variant": "rule",
+      "kind": "note",
+      "title": "Experimental pure-Go TUI concept",
+      "lines": "Built as a self-contained, zero-dependency exploration in terminal-native agent multiplexing. All 12 Go packages pass local -race verification via ./hack/ci.sh.",
+      "cta": "LIMITATIONS ↗",
+      "url": "./docs/user/limitations.md"
+    },
+    "sec-quickstart": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "quick-start",
+      "index": "03",
+      "eyebrow": "WORKFLOW",
+      "title": "Quick Start & Setup",
+      "meta": "DARWIN & LINUX",
+      "accent": "teal"
+    },
+    "quickstart-cli": {
+      "type": "code",
+      "variant": "terminal",
+      "title": "sh · build, wire /muster globally, and attach",
+      "status": "EXIT 0 · GO 1.23+",
+      "status_accent": "teal",
+      "caption": "SESSION 1 — BUILD FROM SOURCE, INSTALL HOOKS + /MUSTER SKILL, AND LAUNCH",
+      "copy_fallback": true,
+      "entries": [
+        { "kind": "cmd", "text": "git clone https://github.com/grassclaw/muster && cd muster" },
+        { "kind": "cmd", "text": "go build -o muster ./cmd/muster", "note": "zero external deps" },
+        { "kind": "cmd", "text": "./muster setup", "note": "PATH + /muster + hooks" },
+        { "kind": "out", "marker": "✓", "accent": "teal", "text": "Installed ~/.local/bin/muster, /muster skill & global hooks" },
+        { "kind": "sep" },
+        { "kind": "cmd", "text": "muster", "note": "starts daemon & attaches" }
+      ]
+    },
+    "sec-keybindings": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "keybindings",
+      "index": "04",
+      "eyebrow": "CONTROLS",
+      "title": "Themes & Keybindings",
+      "meta": "CTRL-B · CTRL-SPACE",
+      "accent": "violet"
+    },
+    "themes-table": {
+      "type": "table",
+      "variant": "booktabs",
+      "caption": "TABLE 1 — PERSISTED 24-BIT COLOR THEMES (CYCLE WITH CTRL-B C OR --THEME)",
+      "copy_fallback": true,
+      "columns": [
+        { "label": "Theme", "style": "mono" },
+        { "label": "Surface", "style": "sans" },
+        { "label": "Accents", "style": "dim" },
+        { "label": "Mode", "align": "right", "style": "status" }
+      ],
+      "rows": [
+        ["obsidian", "Deep ink-slate (#0d1118)", "Sky · Emerald · Violet", { "text": "dark (default)", "accent": "cyan" }],
+        ["amber", "Warm espresso (#14110e)", "Amber-Gold · Sage · Coral", { "text": "dark warm", "accent": "amber" }],
+        ["nord", "Polar night (#242933)", "Frost · Aurora · Yellow", { "text": "dark cool", "accent": "blue" }],
+        ["paper", "Crisp daylight (#f4f6f9)", "Ocean · Forest · Crimson", { "text": "light", "accent": "teal" }]
+      ]
+    },
+    "sec-docs": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "documentation",
+      "index": "05",
+      "eyebrow": "REFERENCE",
+      "title": "Subcommands & Documentation",
+      "meta": "APACHE-2.0",
+      "accent": "amber"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="248" viewBox="0 0 860 248" fill="none">
+  <rect x="0.5" y="0.5" width="859" height="247" rx="10" fill="#0d1118" stroke="#34445c" stroke-opacity="0.55"/>
+  <g transform="translate(20, 16)">
+    <rect x="0.5" y="0.5" width="819" height="34" rx="6" fill="#1a2232" stroke="#34445c"/>
+    <text x="14" y="21" fill="#38bdf8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700">$</text>
+    <text x="28" y="21" fill="#9fb0c8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">SH · BUILD, WIRE /MUSTER GLOBALLY, AND ATTACH</text>
+    <rect x="679.5" y="6.5" width="128" height="21" rx="10.5" fill="#131924" stroke="#34445c"/>
+    <text x="743.5" y="20.5" text-anchor="middle" fill="#34d399" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="600">EXIT 0 · GO 1.23+</text>
+    <text x="14" y="61" fill="#38bdf8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">$</text>
+    <text x="30" y="61" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" xml:space="preserve"><tspan fill="#e4eaf4" font-weight="600">git</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#e4eaf4">clone</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#38bdf8">https://github.com/grassclaw/muster</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#7c8da8">&amp;&amp;</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#e4eaf4" font-weight="600">cd</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#e4eaf4">muster</tspan></text>
+    <text x="14" y="85" fill="#38bdf8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">$</text>
+    <text x="30" y="85" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" xml:space="preserve"><tspan fill="#e4eaf4" font-weight="600">go</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#e4eaf4">build</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#60a5fa">-o</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#e4eaf4">muster</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#38bdf8">./cmd/muster</tspan></text>
+    <text x="806" y="85" text-anchor="end" fill="#7c8da8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-style="italic">zero external deps</text>
+    <text x="14" y="109" fill="#38bdf8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">$</text>
+    <text x="30" y="109" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" xml:space="preserve"><tspan fill="#e4eaf4" font-weight="600">./muster</tspan><tspan fill="#e4eaf4">&#160;</tspan><tspan fill="#e4eaf4">setup</tspan></text>
+    <text x="806" y="109" text-anchor="end" fill="#7c8da8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-style="italic">PATH + /muster + hooks</text>
+    <text x="14" y="133" fill="#34d399" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="700">✓</text>
+    <text x="30" y="133" fill="#34d399" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12" xml:space="preserve">Installed&#160;~/.local/bin/muster,&#160;/muster&#160;skill&#160;&amp;&#160;global&#160;hooks</text>
+    <line x1="14" y1="142.5" x2="806" y2="142.5" stroke="#34445c" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="14" y="167" fill="#38bdf8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">$</text>
+    <text x="30" y="167" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" xml:space="preserve"><tspan fill="#e4eaf4" font-weight="600">muster</tspan></text>
+    <text x="806" y="167" text-anchor="end" fill="#7c8da8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-style="italic">starts daemon &amp; attaches</text>
+    <line x1="0" y1="184.5" x2="820" y2="184.5" stroke="#34445c" stroke-width="1"/>
+    <text x="14" y="206" fill="#7c8da8" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10" letter-spacing="0.4">SESSION 1 — BUILD FROM SOURCE, INSTALL HOOKS + /MUSTER SKILL, AND LAUNCH</text>
+  </g>
+</svg>
