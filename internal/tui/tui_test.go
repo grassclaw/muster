@@ -799,3 +799,49 @@ func TestAppThemesCommandPaletteAndQuickJump(t *testing.T) {
 		t.Fatalf("empty screen missing quick start card:\n%s", emptyPlain)
 	}
 }
+
+func TestAppExitedCardElapsedDaysAndThemeSwatchClick(t *testing.T) {
+	if got := formatElapsed(time.Now().Add(-153 * time.Hour)); got != "6d" {
+		t.Fatalf("formatElapsed(153h) = %q, want 6d", got)
+	}
+
+	home := t.TempDir()
+	projDir := filepath.Join(t.TempDir(), "alpha")
+	_ = os.MkdirAll(projDir, 0o755)
+	fb := &fakeBackend{
+		projects: []config.Project{{ID: "alpha", Name: "alpha", RootDir: projDir, DefaultHarness: "claude"}},
+		sessions: []protocol.SessionSummary{
+			{ID: "s-1", ProjectID: "alpha", Label: "done-work", Harness: "claude", CWD: projDir, Status: protocol.StatusExited, UpdatedAt: time.Now().Add(-72 * time.Hour)},
+		},
+		frames: map[string]*vt.Frame{},
+		inputs: map[string][][]byte{},
+	}
+
+	app := NewApp(fb, home, t.TempDir())
+	app.SetSize(30, 120)
+	if err := app.RefreshState(); err != nil {
+		t.Fatal(err)
+	}
+
+	out := app.RenderToString(120, 30, false)
+	for _, want := range []string{"◈ MUSTER", "Session Exited", "respawn", "3d", "COMMAND PALETTE"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("rendered output missing %q:\n%s", want, out)
+		}
+	}
+
+	var swatchY int
+	for _, row := range app.sidebarRows {
+		if row.kind == rowShortcutTheme {
+			swatchY = row.y
+			break
+		}
+	}
+	if swatchY == 0 {
+		t.Fatal("rowShortcutTheme missing from sidebarRows")
+	}
+	app.HandleInput(InputEvent{IsMouse: true, MouseAct: MousePress, MouseButton: 0, MouseX: 4, MouseY: swatchY})
+	if app.themeName != "amber" || fb.theme != "amber" {
+		t.Fatalf("swatch click theme = (%q, backend=%q), want amber", app.themeName, fb.theme)
+	}
+}

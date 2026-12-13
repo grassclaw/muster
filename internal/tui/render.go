@@ -62,16 +62,35 @@ func (a *App) Render(c *Canvas) {
 
 	if sw > 0 {
 		a.renderSidebar(c, sw)
+	}
+	a.renderTerminalPane(c, tx, ty, tw, thRect)
+
+	if sw > 0 {
 		divSt := th.Border
 		if a.resizingSidebar {
 			divSt = th.BorderActive
 		}
+		footerTop := a.sidebarFooterStart() - 1
 		for y := 0; y < a.rows-1; y++ {
-			c.SetCell(sw, y, vt.Cell{Rune: '│', Width: 1, Style: divSt})
+			r := '│'
+			st := divSt
+			switch y {
+			case 0:
+				st.BG = th.HeaderBG
+			case 1:
+				r = '├'
+				st.BG = th.HeaderBG
+			case 2:
+				r = '┤'
+			default:
+				if y == footerTop {
+					r = '┤'
+				}
+			}
+			c.SetCell(sw, y, vt.Cell{Rune: r, Width: 1, Style: st})
 		}
 	}
 
-	a.renderTerminalPane(c, tx, ty, tw, thRect)
 	a.renderStatusBar(c)
 
 	switch a.mode {
@@ -109,12 +128,24 @@ func (a *App) activeTheme() Theme {
 
 func (a *App) renderSidebar(c *Canvas, sw int) {
 	th := a.activeTheme()
-	c.FillRect(0, 0, sw, a.rows-1, th.Sidebar)
-	c.FillRect(0, 0, sw, 1, th.SidebarHeader)
-	c.DrawText(1, 0, 2, "◈", th.Brand)
-	c.DrawText(3, 0, sw-4, "muster", th.SidebarHeader)
+	footerStart := a.sidebarFooterStart()
 
-	workingCount, blockedCount, doneCount := 0, 0, 0
+	c.FillRect(0, 0, sw, a.rows-1, th.Sidebar)
+	// Row 0: Brand + Active Theme Pill
+	c.FillRect(0, 0, sw, 2, th.SidebarHeader)
+	c.DrawText(1, 0, 2, "◈", th.Brand)
+	c.DrawText(3, 0, sw-4, "MUSTER", th.Brand)
+
+	themePill := " " + strings.ToUpper(th.DisplayName) + " "
+	tpW := textDisplayWidth(themePill)
+	if sw-tpW-1 > 10 {
+		px := sw - tpW - 1
+		c.FillRect(px, 0, tpW, 1, th.TabIdle)
+		c.DrawText(px, 0, tpW, themePill, th.TabIdle)
+	}
+
+	// Row 1: Live Status Telemetry Counters
+	workingCount, blockedCount, doneCount, exitedCount := 0, 0, 0, 0
 	for _, s := range a.sessions {
 		switch s.Status {
 		case protocol.StatusWorking:
@@ -123,37 +154,62 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 			blockedCount++
 		case protocol.StatusDone:
 			doneCount++
+		case protocol.StatusExited:
+			exitedCount++
 		}
 	}
-	rightX := sw - 1
+	cx := 1
+	workTag := fmt.Sprintf("●%d", workingCount)
+	workSt := vt.Style{FG: th.SidebarDim.FG, BG: th.HeaderBG}
+	if workingCount > 0 {
+		workSt = vt.Style{FG: th.BadgeWorking.FG, BG: th.HeaderBG, Attr: vt.AttrBold}
+	}
+	c.DrawText(cx, 1, sw-cx, workTag, workSt)
+	cx += textDisplayWidth(workTag) + 1
+
 	if blockedCount > 0 {
-		badge := fmt.Sprintf(" !%d ", blockedCount)
-		rightX -= len(badge)
-		if rightX > 9 {
-			c.FillRect(rightX, 0, len(badge), 1, th.AlertBadge)
-			c.DrawText(rightX, 0, len(badge), badge, th.AlertBadge)
+		blkTag := fmt.Sprintf(" !%d ", blockedCount)
+		bw := textDisplayWidth(blkTag)
+		if cx+bw < sw {
+			c.FillRect(cx, 1, bw, 1, th.AlertBadge)
+			c.DrawText(cx, 1, bw, blkTag, th.AlertBadge)
+			cx += bw + 1
 		}
-		rightX--
-	}
-	if workingCount > 0 || doneCount > 0 {
-		summary := fmt.Sprintf("●%d ✓%d", workingCount, doneCount)
-		if rightX-len(summary) > 9 {
-			rightX -= len(summary)
-			c.DrawText(rightX, 0, len(summary), summary, th.SidebarHeader)
+	} else {
+		blkTag := "!0"
+		if cx+len(blkTag) < sw {
+			c.DrawText(cx, 1, len(blkTag), blkTag, vt.Style{FG: th.SidebarDim.FG, BG: th.HeaderBG})
+			cx += len(blkTag) + 1
 		}
 	}
 
-	footerStart := a.rows - 8
-	if footerStart < 3 {
-		footerStart = 3
+	doneTag := fmt.Sprintf("✓%d", doneCount)
+	doneSt := vt.Style{FG: th.SidebarDim.FG, BG: th.HeaderBG}
+	if doneCount > 0 {
+		doneSt = vt.Style{FG: th.BadgeDone.FG, BG: th.HeaderBG, Attr: vt.AttrBold}
+	}
+	if cx+textDisplayWidth(doneTag) < sw {
+		c.DrawText(cx, 1, sw-cx, doneTag, doneSt)
+		cx += textDisplayWidth(doneTag) + 1
 	}
 
+	if exitedCount > 0 && cx+4 < sw {
+		exTag := fmt.Sprintf("×%d", exitedCount)
+		c.DrawText(cx, 1, sw-cx, exTag, vt.Style{FG: th.SidebarDim.FG, BG: th.HeaderBG})
+	}
+
+	// Row 2: Crisp hairline separator below brand/telemetry header
+	for col := 0; col < sw; col++ {
+		c.SetCell(col, 2, vt.Cell{Rune: '─', Width: 1, Style: th.Border})
+	}
+
+	// Project & session rows
 	sessionIdx := 0
 	for idx, row := range a.sidebarRows {
-		if row.kind == rowShortcutImport || row.kind == rowShortcutTeammates || row.kind == rowShortcutOrganizer {
+		if row.kind != rowProject && row.kind != rowSession {
 			continue
 		}
-		if row.y >= footerStart {
+		if row.y >= footerStart-1 {
 			break
 		}
 		selected := a.mode == ModeSidebar && idx == a.sidebarCursor
@@ -170,7 +226,7 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 			count := countProjectSessions(a.sessions, proj.ID)
 			nameBudget := maxInt(4, sw-8)
 			line := fmt.Sprintf("%s %s (%d)", arrow, TruncateEllipsis(proj.Name, nameBudget), count)
-			st := th.SidebarProject
+			var st vt.Style
 			if a.dragSessionID != "" && a.dragMoved && a.dragTargetProj == proj.ID {
 				line = fmt.Sprintf("→ %s (%d)", TruncateEllipsis(proj.Name, nameBudget), count)
 				c.FillRect(0, row.y, sw, 1, th.PrefixBar)
@@ -179,6 +235,9 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 				c.FillRect(0, row.y, sw, 1, th.SidebarSelected)
 				c.DrawText(0, row.y, 1, "▎", th.SidebarAccent)
 				st = th.SidebarSelected
+			} else {
+				c.FillRect(0, row.y, sw, 1, th.SectionBar)
+				st = th.SidebarProject
 			}
 			c.DrawText(1, row.y, sw-2, line, st)
 		case rowSession:
@@ -209,58 +268,95 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 				labelX = 6
 			}
 			age := formatElapsed(sess.UpdatedAt)
-			if sessionIdx <= 9 && sw >= 30 && age != "" {
-				age = fmt.Sprintf("%s %d", age, sessionIdx)
+			if sessionIdx <= 9 && sw >= 30 {
+				if age != "" {
+					age = fmt.Sprintf("%s %d", age, sessionIdx)
+				} else {
+					age = fmt.Sprintf("%d", sessionIdx)
+				}
 			}
-			labelMax := sw - labelX - 2 - len(age)
+			ageW := textDisplayWidth(age)
+			labelMax := sw - labelX - 2 - ageW
 			if labelMax < 4 {
 				labelMax = 4
 			}
 			c.DrawText(labelX, row.y, labelMax, TruncateEllipsis(sess.Label, labelMax), rowSt)
-			if age != "" && sw-len(age)-1 > labelX+2 {
+			if age != "" && sw-ageW-1 > labelX+2 {
 				dimSt := th.SidebarDim
 				if selected || isFocused {
 					dimSt = th.SidebarSelected
 				}
-				c.DrawText(sw-len(age)-1, row.y, len(age), age, dimSt)
+				c.DrawText(sw-ageW-1, row.y, ageW, age, dimSt)
 			}
 		}
 	}
 
-	// Bottom sidebar sections: Import + Teammates + Organizer summary.
+	// Bottom recessed Action Dock.
 	for col := 0; col < sw; col++ {
 		c.SetCell(col, footerStart-1, vt.Cell{Rune: '─', Width: 1, Style: th.Border})
 	}
-	impSt := th.SidebarProject
-	if a.mode == ModeSidebar && a.sidebarCursor < len(a.sidebarRows) && a.sidebarRows[a.sidebarCursor].kind == rowShortcutImport {
+	dockH := (a.rows - 1) - footerStart
+	if dockH > 0 {
+		c.FillRect(0, footerStart, sw, dockH, th.DockBG)
+	}
+
+	selectedKind := sidebarRowKind(255)
+	if a.mode == ModeSidebar && a.sidebarCursor >= 0 && a.sidebarCursor < len(a.sidebarRows) {
+		selectedKind = a.sidebarRows[a.sidebarCursor].kind
+	}
+
+	// +0: Command Palette
+	palSt := th.DockItem
+	if selectedKind == rowShortcutPalette {
 		c.FillRect(0, footerStart, sw, 1, th.SidebarSelected)
 		c.DrawText(0, footerStart, 1, "▎", th.SidebarAccent)
-		impSt = th.SidebarSelected
+		palSt = th.SidebarSelected
 	}
-	c.DrawText(1, footerStart, sw-2, "↓ IMPORT / SEARCH [i]", impSt)
+	c.DrawText(1, footerStart, sw-6, "⌘ COMMAND PALETTE", palSt)
+	if sw >= 14 {
+		keyStr := " k "
+		c.FillRect(sw-len(keyStr)-1, footerStart, len(keyStr), 1, th.DockKey)
+		c.DrawText(sw-len(keyStr)-1, footerStart, len(keyStr), keyStr, th.DockKey)
+	}
 
-	tmY := footerStart + 1
-	tmLine := fmt.Sprintf("◈ TEAMMATES (%d) [t]", len(a.teammateList))
-	tmSt := th.SidebarProject
-	if a.mode == ModeSidebar && a.sidebarCursor < len(a.sidebarRows) && a.sidebarRows[a.sidebarCursor].kind == rowShortcutTeammates {
-		c.FillRect(0, tmY, sw, 1, th.SidebarSelected)
-		c.DrawText(0, tmY, 1, "▎", th.SidebarAccent)
-		tmSt = th.SidebarSelected
+	// +1: Import / Search
+	impY := footerStart + 1
+	if impY < a.rows-1 {
+		impSt := th.DockItem
+		if selectedKind == rowShortcutImport {
+			c.FillRect(0, impY, sw, 1, th.SidebarSelected)
+			c.DrawText(0, impY, 1, "▎", th.SidebarAccent)
+			impSt = th.SidebarSelected
+		}
+		c.DrawText(1, impY, sw-2, "↓ IMPORT / SEARCH [i]", impSt)
 	}
-	c.DrawText(1, tmY, sw-2, tmLine, tmSt)
-	for i := 0; i < 2; i++ {
-		if i < len(a.teammateList) {
-			tm := a.teammateList[i]
-			c.DrawText(2, tmY+1+i, sw-3, TruncateEllipsis(fmt.Sprintf("◈ %s (%s)", tm.Name, tm.Scope[:1]), sw-3), th.SidebarDim)
-		} else if i == 0 {
-			c.DrawText(2, tmY+1, sw-3, "(none discovered)", th.SidebarDim)
+
+	// +2..+4: Teammates
+	tmY := footerStart + 2
+	if tmY < a.rows-1 {
+		tmLine := fmt.Sprintf("◈ TEAMMATES (%d) [t]", len(a.teammateList))
+		tmSt := th.DockItem
+		if selectedKind == rowShortcutTeammates {
+			c.FillRect(0, tmY, sw, 1, th.SidebarSelected)
+			c.DrawText(0, tmY, 1, "▎", th.SidebarAccent)
+			tmSt = th.SidebarSelected
+		}
+		c.DrawText(1, tmY, sw-2, tmLine, tmSt)
+		for i := 0; i < 2 && tmY+1+i < a.rows-1; i++ {
+			if i < len(a.teammateList) {
+				tm := a.teammateList[i]
+				c.DrawText(2, tmY+1+i, sw-3, TruncateEllipsis(fmt.Sprintf("◈ %s (%s)", tm.Name, tm.Scope[:1]), sw-3), th.DockDim)
+			} else if i == 0 {
+				c.DrawText(2, tmY+1, sw-3, "(none discovered)", th.DockDim)
+			}
 		}
 	}
 
-	orgY := footerStart + 4
+	// +5..+7: Organizer
+	orgY := footerStart + 5
 	if orgY < a.rows-1 {
-		orgSt := th.SidebarProject
-		if a.mode == ModeSidebar && a.sidebarCursor < len(a.sidebarRows) && a.sidebarRows[a.sidebarCursor].kind == rowShortcutOrganizer {
+		orgSt := th.DockItem
+		if selectedKind == rowShortcutOrganizer {
 			c.FillRect(0, orgY, sw, 1, th.SidebarSelected)
 			c.DrawText(0, orgY, 1, "▎", th.SidebarAccent)
 			orgSt = th.SidebarSelected
@@ -282,10 +378,38 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 			}
 		}
 		if orgY+1 < a.rows-1 {
-			c.DrawText(2, orgY+1, sw-3, fmt.Sprintf("Skills %d/%d · MCP %d", enabledSkills, totalSkills, mcpCount), th.SidebarDim)
+			c.DrawText(2, orgY+1, sw-3, fmt.Sprintf("Skills %d/%d · MCP %d · Hooks %s", enabledSkills, totalSkills, mcpCount, hookMark), th.DockDim)
 		}
 		if orgY+2 < a.rows-1 {
-			c.DrawText(2, orgY+2, sw-3, fmt.Sprintf("Hooks %s · %s", hookMark, th.DisplayName), th.SidebarDim)
+			c.DrawText(2, orgY+2, sw-3, "Ctrl-B t teammates · Ctrl-B o org", th.DockDim)
+		}
+	}
+
+	// +8: Theme Swatch Bar
+	themeY := footerStart + 8
+	if themeY < a.rows-1 {
+		rowSt := th.DockDim
+		if selectedKind == rowShortcutTheme {
+			c.FillRect(0, themeY, sw, 1, th.SidebarSelected)
+			c.DrawText(0, themeY, 1, "▎", th.SidebarAccent)
+			rowSt = th.SidebarSelected
+		}
+		swatches := []vt.Style{th.SwatchCyan, th.SwatchGreen, th.SwatchAmber, th.SwatchPurple}
+		sx := 2
+		for _, swSt := range swatches {
+			if sx+2 >= sw {
+				break
+			}
+			if selectedKind == rowShortcutTheme {
+				swSt.BG = th.ActiveRowBG
+			}
+			c.DrawText(sx, themeY, 1, "●", swSt)
+			sx += 2
+		}
+		c.DrawText(sx+1, themeY, maxInt(4, sw-sx-6), th.DisplayName, rowSt)
+		if sw >= sx+6 {
+			c.FillRect(sw-4, themeY, 3, 1, th.DockKey)
+			c.DrawText(sw-4, themeY, 3, " c ", th.DockKey)
 		}
 	}
 }
@@ -293,9 +417,13 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 	th := a.activeTheme()
 	c.FillRect(tx, 0, tw, 1, th.PaneHeader)
+	for col := tx; col < tx+tw; col++ {
+		c.SetCell(col, 1, vt.Cell{Rune: '─', Width: 1, Style: th.HeaderSep})
+	}
+
 	sess := a.focusedSession()
 	if sess == nil {
-		c.DrawText(tx+1, 0, tw-2, "◈ muster — no active session", th.PaneHeaderBold)
+		c.DrawText(tx+1, 0, tw-2, "◈ muster — Workspace Ready (no active session)", th.PaneHeaderBold)
 		a.renderEmptyState(c, tx, ty, tw, height)
 		c.SetCursor(0, 0, false)
 		return
@@ -317,31 +445,56 @@ func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 		scrollBadge = fmt.Sprintf("[%s -%d]", tag, a.scrollOffset)
 	}
 	pill := " " + pillText + " "
-	rightReserve := len([]rune(pill)) + 2
+	pillW := textDisplayWidth(pill)
+	rightReserve := pillW + 2
 	if scrollBadge != "" {
-		rightReserve += len(scrollBadge) + 1
+		rightReserve += textDisplayWidth(scrollBadge) + 1
+	}
+
+	// Left breadcrumb: [project chip] / ◈ label (harness) · detail
+	curX := tx + 1
+	limitX := tx + tw - rightReserve - 1
+	projChip := " " + sess.ProjectID + " "
+	chipW := textDisplayWidth(projChip)
+	if curX+chipW < limitX {
+		c.FillRect(curX, 0, chipW, 1, th.ProjectChip)
+		c.DrawText(curX, 0, chipW, projChip, th.ProjectChip)
+		curX += chipW
+		if curX+3 < limitX {
+			c.DrawText(curX, 0, 3, " / ", th.PaneHeaderDim)
+			curX += 3
+		}
 	}
 
 	displayLabel := sess.Label
 	if sess.Teammate != "" {
 		displayLabel = "◈ " + displayLabel
 	}
-	header := fmt.Sprintf("[%s] %s (%s)", sess.ProjectID, displayLabel, sess.Harness)
+	labelW := textDisplayWidth(displayLabel)
+	availForLabel := maxInt(6, limitX-curX)
+	clippedLabel := TruncateEllipsis(displayLabel, availForLabel)
+	c.DrawText(curX, 0, availForLabel, clippedLabel, th.PaneHeaderBold)
+	curX += minInt(availForLabel, labelW)
+
+	meta := fmt.Sprintf(" (%s)", sess.Harness)
 	if sess.StatusDetail != "" {
-		header += " · " + sess.StatusDetail
+		meta += " · " + sess.StatusDetail
 	}
 	if sess.Title != "" && sess.Title != sess.Label {
-		header += " — " + sess.Title
+		meta += " — " + sess.Title
 	}
-	headerMax := maxInt(8, tw-rightReserve-1)
-	c.DrawText(tx+1, 0, headerMax, TruncateEllipsis(header, headerMax), th.PaneHeaderBold)
+	if limitX-curX > 4 {
+		c.DrawText(curX, 0, limitX-curX, TruncateEllipsis(meta, limitX-curX), th.PaneHeaderDim)
+	}
 
-	pillW := textDisplayWidth(pill)
 	if pillW+2 < tw {
 		px := tx + tw - pillW - 1
-		if scrollBadge != "" && px-len(scrollBadge)-1 > tx+4 {
-			sbX := px - len(scrollBadge) - 1
-			c.DrawText(sbX, 0, len(scrollBadge), scrollBadge, th.PaneHeaderDim)
+		if scrollBadge != "" {
+			sbW := textDisplayWidth(scrollBadge)
+			if px-sbW-1 > tx+4 {
+				sbX := px - sbW - 1
+				c.DrawText(sbX, 0, sbW, scrollBadge, th.PaneHeaderDim)
+			}
 		}
 		c.FillRect(px, 0, pillW, 1, pillSt)
 		c.DrawText(px, 0, pillW, pill, pillSt)
@@ -399,7 +552,10 @@ func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 			}
 		}
 		a.applySelectionHighlight(c, tx, ty, tw, height)
-		if a.mode == ModeTerminal && a.frame.CursorVisible && a.scrollOffset == 0 {
+		if sess.Status == protocol.StatusExited && a.mode == ModeTerminal && a.scrollOffset == 0 && tw >= 52 && height >= 8 {
+			a.renderExitedBanner(c, tx, ty, tw, height)
+		}
+		if a.mode == ModeTerminal && a.frame.CursorVisible && a.scrollOffset == 0 && sess.Status != protocol.StatusExited {
 			cx := tx + a.frame.CursorX
 			cy := ty + a.frame.CursorY
 			if cx >= tx && cx < tx+tw && cy >= ty && cy < ty+height {
@@ -407,8 +563,26 @@ func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 				return
 			}
 		}
+	} else if sess.Status == protocol.StatusExited && a.mode == ModeTerminal && a.scrollOffset == 0 && tw >= 52 && height >= 8 {
+		a.renderExitedBanner(c, tx, ty, tw, height)
 	}
 	c.SetCursor(0, 0, false)
+}
+
+func (a *App) renderExitedBanner(c *Canvas, tx, ty, tw, height int) {
+	th := a.activeTheme()
+	bw := minInt(tw-4, 68)
+	bh := 3
+	bx := tx + (tw-bw)/2
+	by := ty + height - bh - 1
+	c.DrawShadow(bx, by, bw, bh, th.Shadow)
+	c.DrawBox(bx, by, bw, bh, "Session Exited", th.ModalBorder, th.ModalTitle, th.Modal)
+	c.DrawKeyHints(bx+2, by+1, bw-4, th.StatusBarKey, th.Modal, th.ModalDim, [][2]string{
+		{"Ctrl-B r", "respawn"},
+		{"Ctrl-B x", "close"},
+		{"Ctrl-B i", "import"},
+		{"Ctrl-B k", "palette"},
+	})
 }
 
 func (a *App) applySelectionHighlight(c *Canvas, tx, ty, tw, th int) {
@@ -483,9 +657,10 @@ func (a *App) renderEmptyState(c *Canvas, tx, ty, tw, th int) {
 			break
 		}
 		keyLabel := " " + item[0] + " "
-		c.FillRect(cardX+2, ry, len(keyLabel), 1, theme.KeyCap)
-		c.DrawText(cardX+2, ry, len(keyLabel), keyLabel, theme.KeyCap)
-		descX := cardX + 2 + len(keyLabel) + 2
+		kw := textDisplayWidth(keyLabel)
+		c.FillRect(cardX+2, ry, kw, 1, theme.KeyCap)
+		c.DrawText(cardX+2, ry, kw, keyLabel, theme.KeyCap)
+		descX := cardX + 2 + kw + 2
 		descW := cardX + cardW - 2 - descX
 		c.DrawText(descX, ry, descW, TruncateEllipsis(item[1], descW), theme.Modal)
 	}
@@ -542,17 +717,18 @@ func (a *App) renderStatusBar(c *Canvas) {
 	cur += mw + 1
 
 	themeBadge := "◈ " + th.DisplayName
-	rightLimit := a.cols - textDisplayWidth(themeBadge) - 2
+	tbW := textDisplayWidth(themeBadge)
+	rightLimit := a.cols - tbW - 2
 	if rightLimit < cur+12 {
 		rightLimit = a.cols - 1
 	}
 
 	if a.statusBanner != "" && cur < rightLimit {
 		toast := " " + TruncateEllipsis(a.statusBanner, maxInt(10, (rightLimit-cur)/2)) + " "
-		tw := textDisplayWidth(toast)
-		c.FillRect(cur, y, tw, 1, th.ToastPill)
-		c.DrawText(cur, y, tw, toast, th.ToastPill)
-		cur += tw + 2
+		toastW := textDisplayWidth(toast)
+		c.FillRect(cur, y, toastW, 1, th.ToastPill)
+		c.DrawText(cur, y, toastW, toast, th.ToastPill)
+		cur += toastW + 2
 	}
 
 	var hints [][2]string
@@ -569,8 +745,8 @@ func (a *App) renderStatusBar(c *Canvas) {
 	if cur < rightLimit {
 		c.DrawKeyHints(cur, y, rightLimit-cur, th.StatusBarKey, th.StatusBar, th.StatusBarSep, hints)
 	}
-	if a.cols-len(themeBadge)-1 > cur+4 {
-		c.DrawText(a.cols-len(themeBadge)-1, y, len(themeBadge), themeBadge, th.StatusBar)
+	if a.cols-tbW-1 > cur+4 {
+		c.DrawText(a.cols-tbW-1, y, tbW, themeBadge, th.StatusBar)
 	}
 }
 
@@ -892,7 +1068,7 @@ func (a *App) renderPaletteModal(c *Canvas) {
 				titleMax = 8
 			}
 			line := it.title
-			if it.detail != "" && len(line)+len(it.detail)+3 <= titleMax {
+			if it.detail != "" && textDisplayWidth(line)+textDisplayWidth(it.detail)+3 <= titleMax {
 				line += " · " + it.detail
 			}
 			c.DrawText(titleX, ry, titleMax, TruncateEllipsis(line, titleMax), rowSt)
@@ -1201,7 +1377,10 @@ func formatElapsed(t time.Time) string {
 	if d < time.Hour {
 		return fmt.Sprintf("%dm", int(d.Minutes()))
 	}
-	return fmt.Sprintf("%dh", int(d.Hours()))
+	if d < 24*time.Hour {
+		return fmt.Sprintf("%dh", int(d.Hours()))
+	}
+	return fmt.Sprintf("%dd", int(d.Hours())/24)
 }
 
 func findProjectByID(projects []config.Project, id string) *config.Project {

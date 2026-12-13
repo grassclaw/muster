@@ -48,10 +48,21 @@ type Theme struct {
 	SidebarSelected vt.Style
 	SidebarAccent   vt.Style
 	SidebarHeader   vt.Style
+	SectionBar      vt.Style
 	Brand           vt.Style
 	PaneHeader      vt.Style
 	PaneHeaderBold  vt.Style
 	PaneHeaderDim   vt.Style
+	HeaderSep       vt.Style
+	ProjectChip     vt.Style
+	DockBG          vt.Style
+	DockItem        vt.Style
+	DockDim         vt.Style
+	DockKey         vt.Style
+	SwatchCyan      vt.Style
+	SwatchGreen     vt.Style
+	SwatchAmber     vt.Style
+	SwatchPurple    vt.Style
 	TeammateGlyph   vt.Style
 	StatusBar       vt.Style
 	StatusBarKey    vt.Style
@@ -94,77 +105,85 @@ var ThemeNames = []string{"obsidian", "amber", "nord", "paper"}
 var builtinThemes = map[string]Theme{
 	"obsidian": buildTheme(
 		"obsidian", "Obsidian",
-		rgb(13, 17, 24),  // canvasBG
-		rgb(19, 25, 36),  // sidebarBG
-		rgb(26, 34, 50),  // headerBG
-		rgb(37, 52, 77),  // activeRowBG
-		rgb(21, 28, 40),  // modalBG
-		rgb(6, 9, 14),    // shadowBG
-		rgb(76, 89, 110), // dimFG
-		rgb(10, 14, 20),  // dimBG
-		rgb(228, 234, 244),
-		rgb(138, 154, 178),
-		rgb(52, 68, 92),
+		rgb(9, 12, 18),   // canvasBG
+		rgb(14, 19, 29),  // sidebarBG
+		rgb(19, 26, 40),  // sectionBG
+		rgb(18, 24, 37),  // dockBG
+		rgb(22, 30, 46),  // headerBG
+		rgb(30, 45, 69),  // activeRowBG
+		rgb(18, 25, 38),  // modalBG
+		rgb(4, 6, 10),    // shadowBG
+		rgb(72, 86, 108), // dimFG
+		rgb(7, 10, 15),   // dimBG
+		rgb(232, 238, 248),
+		rgb(138, 154, 180),
+		rgb(42, 56, 78),
 		rgb(56, 189, 248),  // primary sky
 		rgb(52, 211, 153),  // green
 		rgb(251, 191, 36),  // amber
 		rgb(248, 113, 113), // red
 		rgb(192, 132, 252), // purple
-		rgb(12, 17, 26),    // darkText on bright pill
+		rgb(10, 14, 22),    // darkText on bright pill
 	),
 	"amber": buildTheme(
 		"amber", "Amber",
-		rgb(20, 17, 14),  // canvasBG
-		rgb(29, 23, 18),  // sidebarBG
+		rgb(16, 13, 10),  // canvasBG
+		rgb(24, 19, 14),  // sidebarBG
+		rgb(32, 25, 19),  // sectionBG
+		rgb(28, 22, 17),  // dockBG
 		rgb(38, 30, 22),  // headerBG
 		rgb(58, 44, 30),  // activeRowBG
-		rgb(31, 25, 19),  // modalBG
-		rgb(10, 8, 6),    // shadowBG
+		rgb(28, 22, 17),  // modalBG
+		rgb(8, 6, 4),     // shadowBG
 		rgb(112, 92, 72), // dimFG
-		rgb(15, 12, 9),   // dimBG
+		rgb(12, 9, 7),    // dimBG
 		rgb(245, 234, 214),
 		rgb(184, 154, 122),
-		rgb(78, 60, 44),
+		rgb(74, 56, 40),
 		rgb(245, 158, 11),  // primary amber-gold
 		rgb(132, 204, 22),  // sage green
 		rgb(251, 191, 36),  // bright gold
 		rgb(251, 113, 133), // copper coral
 		rgb(216, 180, 254), // lavender
-		rgb(24, 18, 12),    // darkText
+		rgb(22, 16, 10),    // darkText
 	),
 	"nord": buildTheme(
 		"nord", "Nord",
-		rgb(36, 41, 51), // canvasBG
-		rgb(46, 52, 64), // sidebarBG
-		rgb(59, 66, 82), // headerBG
+		rgb(32, 37, 46), // canvasBG
+		rgb(41, 47, 58), // sidebarBG
+		rgb(50, 57, 71), // sectionBG
+		rgb(46, 52, 64), // dockBG
+		rgb(56, 63, 78), // headerBG
 		rgb(67, 76, 94), // activeRowBG
-		rgb(46, 52, 64), // modalBG
-		rgb(24, 28, 35), // shadowBG
+		rgb(44, 50, 62), // modalBG
+		rgb(20, 24, 30), // shadowBG
 		rgb(96, 108, 130),
-		rgb(30, 34, 42),
+		rgb(26, 30, 38),
 		rgb(236, 239, 244),
 		rgb(165, 177, 194),
-		rgb(76, 86, 106),
+		rgb(72, 82, 102),
 		rgb(136, 192, 208), // frost cyan
 		rgb(163, 190, 140), // aurora green
 		rgb(235, 203, 139), // aurora yellow
 		rgb(191, 97, 106),  // aurora red
 		rgb(180, 142, 173), // aurora purple
-		rgb(30, 35, 44),
+		rgb(26, 30, 38),
 	),
 	"paper": buildTheme(
 		"paper", "Paper",
-		rgb(244, 246, 249), // canvasBG
-		rgb(232, 237, 244), // sidebarBG
-		rgb(221, 229, 240), // headerBG
-		rgb(203, 222, 243), // activeRowBG
-		rgb(248, 250, 252), // modalBG
-		rgb(196, 205, 219), // shadowBG
-		rgb(136, 148, 166), // dimFG
-		rgb(230, 235, 242), // dimBG
+		rgb(248, 250, 252), // canvasBG
+		rgb(235, 240, 247), // sidebarBG
+		rgb(224, 232, 242), // sectionBG
+		rgb(229, 235, 244), // dockBG
+		rgb(216, 226, 238), // headerBG
+		rgb(197, 218, 241), // activeRowBG
+		rgb(255, 255, 255), // modalBG
+		rgb(190, 200, 215), // shadowBG
+		rgb(132, 144, 162), // dimFG
+		rgb(232, 237, 244), // dimBG
 		rgb(15, 23, 42),    // fg
 		rgb(71, 85, 105),   // muted
-		rgb(182, 194, 210), // border
+		rgb(176, 190, 208), // border
 		rgb(3, 105, 161),   // primary ocean blue
 		rgb(4, 120, 87),    // forest emerald
 		rgb(180, 83, 9),    // burnt amber
@@ -176,7 +195,7 @@ var builtinThemes = map[string]Theme{
 
 func buildTheme(
 	name, displayName string,
-	canvasBG, sidebarBG, headerBG, activeRowBG, modalBG, shadowBG, dimFG, dimBG vt.Color,
+	canvasBG, sidebarBG, sectionBG, dockBG, headerBG, activeRowBG, modalBG, shadowBG, dimFG, dimBG vt.Color,
 	fg, muted, border, accent, green, amber, red, purple, pillText vt.Color,
 ) Theme {
 	return Theme{
@@ -191,14 +210,25 @@ func buildTheme(
 		Canvas:          vt.Style{FG: fg, BG: canvasBG},
 		Sidebar:         vt.Style{FG: fg, BG: sidebarBG},
 		SidebarDim:      vt.Style{FG: muted, BG: sidebarBG},
-		SidebarProject:  vt.Style{FG: accent, BG: sidebarBG, Attr: vt.AttrBold},
+		SidebarProject:  vt.Style{FG: accent, BG: sectionBG, Attr: vt.AttrBold},
 		SidebarSelected: vt.Style{FG: fg, BG: activeRowBG, Attr: vt.AttrBold},
 		SidebarAccent:   vt.Style{FG: accent, BG: activeRowBG, Attr: vt.AttrBold},
 		SidebarHeader:   vt.Style{FG: fg, BG: headerBG, Attr: vt.AttrBold},
+		SectionBar:      vt.Style{FG: accent, BG: sectionBG, Attr: vt.AttrBold},
 		Brand:           vt.Style{FG: accent, BG: headerBG, Attr: vt.AttrBold},
 		PaneHeader:      vt.Style{FG: fg, BG: headerBG},
 		PaneHeaderBold:  vt.Style{FG: accent, BG: headerBG, Attr: vt.AttrBold},
 		PaneHeaderDim:   vt.Style{FG: muted, BG: headerBG},
+		HeaderSep:       vt.Style{FG: border, BG: canvasBG},
+		ProjectChip:     vt.Style{FG: accent, BG: activeRowBG, Attr: vt.AttrBold},
+		DockBG:          vt.Style{FG: fg, BG: dockBG},
+		DockItem:        vt.Style{FG: accent, BG: dockBG, Attr: vt.AttrBold},
+		DockDim:         vt.Style{FG: muted, BG: dockBG},
+		DockKey:         vt.Style{FG: fg, BG: activeRowBG, Attr: vt.AttrBold},
+		SwatchCyan:      vt.Style{FG: accent, BG: dockBG, Attr: vt.AttrBold},
+		SwatchGreen:     vt.Style{FG: green, BG: dockBG, Attr: vt.AttrBold},
+		SwatchAmber:     vt.Style{FG: amber, BG: dockBG, Attr: vt.AttrBold},
+		SwatchPurple:    vt.Style{FG: purple, BG: dockBG, Attr: vt.AttrBold},
 		TeammateGlyph:   vt.Style{FG: purple, BG: sidebarBG, Attr: vt.AttrBold},
 		StatusBar:       vt.Style{FG: muted, BG: headerBG},
 		StatusBarKey:    vt.Style{FG: fg, BG: activeRowBG, Attr: vt.AttrBold},
@@ -215,7 +245,7 @@ func buildTheme(
 		ModalBorder:     vt.Style{FG: accent, BG: modalBG},
 		ModalTitle:      vt.Style{FG: accent, BG: modalBG, Attr: vt.AttrBold},
 		TabActive:       vt.Style{FG: pillText, BG: accent, Attr: vt.AttrBold},
-		TabIdle:         vt.Style{FG: muted, BG: headerBG},
+		TabIdle:         vt.Style{FG: muted, BG: activeRowBG},
 		InputActive:     vt.Style{FG: fg, BG: activeRowBG, Attr: vt.AttrUnderline},
 		InputIdle:       vt.Style{FG: muted, BG: headerBG},
 		BadgeWorking:    vt.Style{FG: accent, BG: sidebarBG, Attr: vt.AttrBold},

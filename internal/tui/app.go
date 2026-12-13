@@ -132,9 +132,11 @@ type sidebarRowKind uint8
 const (
 	rowProject sidebarRowKind = iota
 	rowSession
+	rowShortcutPalette
 	rowShortcutImport
 	rowShortcutTeammates
 	rowShortcutOrganizer
+	rowShortcutTheme
 )
 
 type sidebarRow struct {
@@ -355,12 +357,12 @@ func (a *App) TerminalRect() (x, y, w, h int) {
 	if sw > 0 {
 		x++ // 1-column divider
 	}
-	y = 1 // 1-row pane header
+	y = 2 // top header bar + hairline divider
 	w = a.cols - x
 	if w < 10 {
 		w = 10
 	}
-	h = a.rows - 2 // top header + bottom status bar
+	h = a.rows - 3 // 2-row header + bottom status bar
 	if h < 4 {
 		h = 4
 	}
@@ -439,14 +441,29 @@ func (a *App) jumpNextBlocked() {
 	a.statusBanner = fmt.Sprintf("Jumped to blocked session %s", nextID)
 }
 
+func (a *App) sidebarFooterStart() int {
+	bottomStart := a.rows - 10
+	if bottomStart < 4 {
+		bottomStart = 4
+	}
+	return bottomStart
+}
+
 func (a *App) rebuildSidebarRows() {
 	var rows []sidebarRow
-	y := 1 // row 0 is sidebar title bar
+	bottomStart := a.sidebarFooterStart()
+	y := 3 // rows 0..1 sidebar header & telemetry + row 2 hairline separator
 	for _, p := range a.projects {
+		if y >= bottomStart-1 {
+			break
+		}
 		rows = append(rows, sidebarRow{kind: rowProject, projectID: p.ID, y: y})
 		y++
 		if !p.Collapsed {
 			for _, s := range a.sessions {
+				if y >= bottomStart-1 {
+					break
+				}
 				if s.ProjectID == p.ID {
 					rows = append(rows, sidebarRow{kind: rowSession, projectID: p.ID, sessionID: s.ID, y: y})
 					y++
@@ -456,6 +473,9 @@ func (a *App) rebuildSidebarRows() {
 	}
 	// Ungrouped sessions (if any).
 	for _, s := range a.sessions {
+		if y >= bottomStart-1 {
+			break
+		}
 		hasProj := false
 		for _, p := range a.projects {
 			if p.ID == s.ProjectID {
@@ -469,16 +489,16 @@ func (a *App) rebuildSidebarRows() {
 		}
 	}
 
-	// Reserve bottom footer shortcuts in sidebar.
-	bottomStart := a.rows - 8
-	if bottomStart < y+1 {
-		bottomStart = y + 1
-	}
+	// Reserve bottom Action Dock shortcuts in sidebar.
 	rows = append(rows,
-		sidebarRow{kind: rowShortcutImport, y: bottomStart},
-		sidebarRow{kind: rowShortcutTeammates, y: bottomStart + 1},
-		sidebarRow{kind: rowShortcutOrganizer, y: bottomStart + 4},
+		sidebarRow{kind: rowShortcutPalette, y: bottomStart},
+		sidebarRow{kind: rowShortcutImport, y: bottomStart + 1},
+		sidebarRow{kind: rowShortcutTeammates, y: bottomStart + 2},
+		sidebarRow{kind: rowShortcutOrganizer, y: bottomStart + 5},
 	)
+	if bottomStart+8 < a.rows-1 {
+		rows = append(rows, sidebarRow{kind: rowShortcutTheme, y: bottomStart + 8})
+	}
 	a.sidebarRows = rows
 	if a.sidebarCursor >= len(a.sidebarRows) {
 		a.sidebarCursor = maxInt(0, len(a.sidebarRows)-1)
@@ -899,18 +919,27 @@ func (a *App) handleMouse(ev InputEvent) bool {
 				return false
 			}
 		}
-		if ev.MouseY >= a.rows-4 {
+		bottomStart := a.sidebarFooterStart()
+		if ev.MouseY >= bottomStart+8 && ev.MouseY < a.rows-1 {
+			a.cycleTheme()
+			return false
+		}
+		if ev.MouseY >= bottomStart+5 {
 			a.RefreshCatalogs()
 			a.mode = ModeOrganizer
 			return false
 		}
-		if ev.MouseY >= a.rows-7 {
+		if ev.MouseY >= bottomStart+2 {
 			a.RefreshCatalogs()
 			a.mode = ModeTeammates
 			return false
 		}
-		if ev.MouseY >= a.rows-8 {
+		if ev.MouseY >= bottomStart+1 {
 			a.openImportModal(false)
+			return false
+		}
+		if ev.MouseY >= bottomStart {
+			a.openPalette()
 			return false
 		}
 		return false
@@ -1171,6 +1200,8 @@ func (a *App) activateSidebarRow(row sidebarRow) {
 	case rowSession:
 		a.focusSession(row.sessionID)
 		a.mode = ModeTerminal
+	case rowShortcutPalette:
+		a.openPalette()
 	case rowShortcutImport:
 		a.openImportModal(false)
 	case rowShortcutTeammates:
@@ -1179,6 +1210,8 @@ func (a *App) activateSidebarRow(row sidebarRow) {
 	case rowShortcutOrganizer:
 		a.RefreshCatalogs()
 		a.mode = ModeOrganizer
+	case rowShortcutTheme:
+		a.cycleTheme()
 	}
 }
 
