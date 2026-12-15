@@ -2080,6 +2080,7 @@ func Run(ctx context.Context, sockPath, configDir string) error {
 
 	app.resizeFocusedSession()
 	canvas := NewCanvas(app.rows, app.cols)
+	canvas.SetTrueColor(SupportsTrueColor())
 	app.Render(canvas)
 	_ = canvas.Flush(os.Stdout)
 

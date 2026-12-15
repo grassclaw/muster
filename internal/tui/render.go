@@ -131,20 +131,31 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 	footerStart := a.sidebarFooterStart()
 
 	c.FillRect(0, 0, sw, a.rows-1, th.Sidebar)
-	// Row 0: Brand + Active Theme Pill
+	// Row 0: Accent bar + Brand + Active Theme Pill
 	c.FillRect(0, 0, sw, 2, th.SidebarHeader)
+	c.DrawText(0, 0, 1, "▎", th.Brand)
 	c.DrawText(1, 0, 2, "◈", th.Brand)
 	c.DrawText(3, 0, sw-4, "MUSTER", th.Brand)
 
-	themePill := " " + strings.ToUpper(th.DisplayName) + " "
+	themeName := strings.ToUpper(th.DisplayName)
+	themePill := " ● " + themeName + " "
 	tpW := textDisplayWidth(themePill)
 	if sw-tpW-1 > 10 {
 		px := sw - tpW - 1
 		c.FillRect(px, 0, tpW, 1, th.TabIdle)
-		c.DrawText(px, 0, tpW, themePill, th.TabIdle)
+		c.DrawText(px+1, 0, 1, "●", vt.Style{FG: th.AccentStart, BG: th.TabIdle.BG, Attr: vt.AttrBold})
+		c.DrawText(px+3, 0, len(themeName), themeName, th.TabIdle)
+	} else {
+		compactPill := " " + themeName + " "
+		cw := textDisplayWidth(compactPill)
+		if sw-cw-1 > 10 {
+			px := sw - cw - 1
+			c.FillRect(px, 0, cw, 1, th.TabIdle)
+			c.DrawText(px, 0, cw, compactPill, th.TabIdle)
+		}
 	}
 
-	// Row 1: Live Status Telemetry Counters
+	// Row 1: Segmented Live Status Telemetry Counters
 	workingCount, blockedCount, doneCount, exitedCount := 0, 0, 0, 0
 	for _, s := range a.sessions {
 		switch s.Status {
@@ -165,7 +176,7 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 		workSt = vt.Style{FG: th.BadgeWorking.FG, BG: th.HeaderBG, Attr: vt.AttrBold}
 	}
 	c.DrawText(cx, 1, sw-cx, workTag, workSt)
-	cx += textDisplayWidth(workTag) + 1
+	cx += textDisplayWidth(workTag) + 2
 
 	if blockedCount > 0 {
 		blkTag := fmt.Sprintf(" !%d ", blockedCount)
@@ -173,13 +184,13 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 		if cx+bw < sw {
 			c.FillRect(cx, 1, bw, 1, th.AlertBadge)
 			c.DrawText(cx, 1, bw, blkTag, th.AlertBadge)
-			cx += bw + 1
+			cx += bw + 2
 		}
 	} else {
 		blkTag := "!0"
 		if cx+len(blkTag) < sw {
 			c.DrawText(cx, 1, len(blkTag), blkTag, vt.Style{FG: th.SidebarDim.FG, BG: th.HeaderBG})
-			cx += len(blkTag) + 1
+			cx += len(blkTag) + 2
 		}
 	}
 
@@ -190,12 +201,12 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 	}
 	if cx+textDisplayWidth(doneTag) < sw {
 		c.DrawText(cx, 1, sw-cx, doneTag, doneSt)
-		cx += textDisplayWidth(doneTag) + 1
+		cx += textDisplayWidth(doneTag) + 2
 	}
 
 	if exitedCount > 0 && cx+4 < sw {
 		exTag := fmt.Sprintf("×%d", exitedCount)
-		c.DrawText(cx, 1, sw-cx, exTag, vt.Style{FG: th.SidebarDim.FG, BG: th.HeaderBG})
+		c.DrawText(cx, 1, sw-cx, exTag, vt.Style{FG: th.BadgeExited.FG, BG: th.HeaderBG})
 	}
 
 	// Row 2: Crisp hairline separator below brand/telemetry header
@@ -235,9 +246,11 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 				c.FillRect(0, row.y, sw, 1, th.SidebarSelected)
 				c.DrawText(0, row.y, 1, "▎", th.SidebarAccent)
 				st = th.SidebarSelected
-			} else {
+			} else if count > 0 {
 				c.FillRect(0, row.y, sw, 1, th.SectionBar)
 				st = th.SidebarProject
+			} else {
+				st = th.SectionDim
 			}
 			c.DrawText(1, row.y, sw-2, line, st)
 		case rowSession:
@@ -267,33 +280,49 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 				c.DrawText(4, row.y, 2, "◈", tmSt)
 				labelX = 6
 			}
+
 			age := formatElapsed(sess.UpdatedAt)
-			if sessionIdx <= 9 && sw >= 30 {
-				if age != "" {
-					age = fmt.Sprintf("%s %d", age, sessionIdx)
+			hasIdxChip := sessionIdx <= 9 && sw >= 30
+			rightReserve := textDisplayWidth(age)
+			if hasIdxChip {
+				if rightReserve > 0 {
+					rightReserve += 3
 				} else {
-					age = fmt.Sprintf("%d", sessionIdx)
+					rightReserve = 2
 				}
 			}
-			ageW := textDisplayWidth(age)
-			labelMax := sw - labelX - 2 - ageW
+			labelMax := sw - labelX - 2 - rightReserve
 			if labelMax < 4 {
 				labelMax = 4
 			}
 			c.DrawText(labelX, row.y, labelMax, TruncateEllipsis(sess.Label, labelMax), rowSt)
-			if age != "" && sw-ageW-1 > labelX+2 {
-				dimSt := th.SidebarDim
-				if selected || isFocused {
-					dimSt = th.SidebarSelected
+
+			if sw-rightReserve-1 > labelX+2 {
+				rx := sw - 1
+				if hasIdxChip {
+					idxStr := fmt.Sprintf("%d", sessionIdx)
+					rx -= 1
+					c.FillRect(rx, row.y, 1, 1, th.IndexChip)
+					c.DrawText(rx, row.y, 1, idxStr, th.IndexChip)
+					rx--
 				}
-				c.DrawText(sw-ageW-1, row.y, ageW, age, dimSt)
+				if age != "" && rx-textDisplayWidth(age) > labelX+1 {
+					dimSt := th.SidebarDim
+					if selected || isFocused {
+						dimSt = th.SidebarSelected
+					}
+					c.DrawText(rx-textDisplayWidth(age), row.y, textDisplayWidth(age), age, dimSt)
+				}
 			}
 		}
 	}
 
-	// Bottom recessed Action Dock.
+	// Bottom recessed Action Dock with embedded header label.
 	for col := 0; col < sw; col++ {
 		c.SetCell(col, footerStart-1, vt.Cell{Rune: '─', Width: 1, Style: th.Border})
+	}
+	if sw >= 14 {
+		c.DrawText(1, footerStart-1, minInt(sw-2, 9), " ACTIONS ", th.DockTitle)
 	}
 	dockH := (a.rows - 1) - footerStart
 	if dockH > 0 {
@@ -307,12 +336,15 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 
 	// +0: Command Palette
 	palSt := th.DockItem
+	iconPal := th.DockIconPalette
 	if selectedKind == rowShortcutPalette {
 		c.FillRect(0, footerStart, sw, 1, th.SidebarSelected)
 		c.DrawText(0, footerStart, 1, "▎", th.SidebarAccent)
 		palSt = th.SidebarSelected
+		iconPal.BG = th.ActiveRowBG
 	}
-	c.DrawText(1, footerStart, sw-6, "⌘ COMMAND PALETTE", palSt)
+	c.DrawText(1, footerStart, 1, "⌘", iconPal)
+	c.DrawText(3, footerStart, sw-8, "COMMAND PALETTE", palSt)
 	if sw >= 14 {
 		keyStr := " k "
 		c.FillRect(sw-len(keyStr)-1, footerStart, len(keyStr), 1, th.DockKey)
@@ -323,25 +355,31 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 	impY := footerStart + 1
 	if impY < a.rows-1 {
 		impSt := th.DockItem
+		iconImp := th.DockIconImport
 		if selectedKind == rowShortcutImport {
 			c.FillRect(0, impY, sw, 1, th.SidebarSelected)
 			c.DrawText(0, impY, 1, "▎", th.SidebarAccent)
 			impSt = th.SidebarSelected
+			iconImp.BG = th.ActiveRowBG
 		}
-		c.DrawText(1, impY, sw-2, "↓ IMPORT / SEARCH [i]", impSt)
+		c.DrawText(1, impY, 1, "↓", iconImp)
+		c.DrawText(3, impY, sw-4, "IMPORT / SEARCH [i]", impSt)
 	}
 
 	// +2..+4: Teammates
 	tmY := footerStart + 2
 	if tmY < a.rows-1 {
-		tmLine := fmt.Sprintf("◈ TEAMMATES (%d) [t]", len(a.teammateList))
+		tmLine := fmt.Sprintf("TEAMMATES (%d) [t]", len(a.teammateList))
 		tmSt := th.DockItem
+		iconTm := th.DockIconTeammates
 		if selectedKind == rowShortcutTeammates {
 			c.FillRect(0, tmY, sw, 1, th.SidebarSelected)
 			c.DrawText(0, tmY, 1, "▎", th.SidebarAccent)
 			tmSt = th.SidebarSelected
+			iconTm.BG = th.ActiveRowBG
 		}
-		c.DrawText(1, tmY, sw-2, tmLine, tmSt)
+		c.DrawText(1, tmY, 1, "◈", iconTm)
+		c.DrawText(3, tmY, sw-4, tmLine, tmSt)
 		for i := 0; i < 2 && tmY+1+i < a.rows-1; i++ {
 			if i < len(a.teammateList) {
 				tm := a.teammateList[i]
@@ -356,12 +394,15 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 	orgY := footerStart + 5
 	if orgY < a.rows-1 {
 		orgSt := th.DockItem
+		iconOrg := th.DockIconOrganizer
 		if selectedKind == rowShortcutOrganizer {
 			c.FillRect(0, orgY, sw, 1, th.SidebarSelected)
 			c.DrawText(0, orgY, 1, "▎", th.SidebarAccent)
 			orgSt = th.SidebarSelected
+			iconOrg.BG = th.ActiveRowBG
 		}
-		c.DrawText(1, orgY, sw-2, "ORGANIZER [o]", orgSt)
+		c.DrawText(1, orgY, 1, "✦", iconOrg)
+		c.DrawText(3, orgY, sw-4, "ORGANIZER [o]", orgSt)
 		enabledSkills, totalSkills := 0, 0
 		mcpCount := 0
 		hookMark := "○"
@@ -417,8 +458,23 @@ func (a *App) renderSidebar(c *Canvas, sw int) {
 func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 	th := a.activeTheme()
 	c.FillRect(tx, 0, tw, 1, th.PaneHeader)
-	for col := tx; col < tx+tw; col++ {
-		c.SetCell(col, 1, vt.Cell{Rune: '─', Width: 1, Style: th.HeaderSep})
+
+	// Row 1: Gradient accent bar under left breadcrumb transitioning into crisp hairline separator
+	accentCols := minInt(tw, 28)
+	for i := 0; i < tw; i++ {
+		if i < accentCols {
+			t := 0.0
+			if accentCols > 1 {
+				t = float64(i) / float64(accentCols-1)
+			}
+			c.SetCell(tx+i, 1, vt.Cell{
+				Rune:  '━',
+				Width: 1,
+				Style: vt.Style{FG: LerpColor(th.AccentStart, th.AccentEnd, t), BG: th.CanvasBG, Attr: vt.AttrBold},
+			})
+		} else {
+			c.SetCell(tx+i, 1, vt.Cell{Rune: '─', Width: 1, Style: th.HeaderSep})
+		}
 	}
 
 	sess := a.focusedSession()
@@ -451,7 +507,7 @@ func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 		rightReserve += textDisplayWidth(scrollBadge) + 1
 	}
 
-	// Left breadcrumb: [project chip] / ◈ label (harness) · detail
+	// Left breadcrumb: [project chip] › ◈ label (harness) · detail
 	curX := tx + 1
 	limitX := tx + tw - rightReserve - 1
 	projChip := " " + sess.ProjectID + " "
@@ -461,7 +517,7 @@ func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 		c.DrawText(curX, 0, chipW, projChip, th.ProjectChip)
 		curX += chipW
 		if curX+3 < limitX {
-			c.DrawText(curX, 0, 3, " / ", th.PaneHeaderDim)
+			c.DrawText(curX, 0, 3, " › ", th.PaneHeaderDim)
 			curX += 3
 		}
 	}
@@ -572,6 +628,21 @@ func (a *App) renderTerminalPane(c *Canvas, tx, ty, tw, height int) {
 func (a *App) renderExitedBanner(c *Canvas, tx, ty, tw, height int) {
 	th := a.activeTheme()
 	bw := minInt(tw-4, 68)
+	if height >= 10 {
+		bh := 4
+		bx := tx + (tw-bw)/2
+		by := ty + height - bh - 1
+		c.DrawShadow(bx, by, bw, bh, th.Shadow)
+		c.DrawBox(bx, by, bw, bh, "Session Exited", th.ModalBorder, th.ModalTitle, th.Modal)
+		c.DrawText(bx+2, by+1, bw-4, TruncateEllipsis("Process ended · Shift+PgUp still scrolls captured output", bw-4), th.ModalDim)
+		c.DrawKeyHints(bx+2, by+2, bw-4, th.StatusBarKey, th.Modal, th.ModalDim, [][2]string{
+			{"Ctrl-B r", "respawn"},
+			{"Ctrl-B x", "close"},
+			{"Ctrl-B i", "import"},
+			{"Ctrl-B k", "palette"},
+		})
+		return
+	}
 	bh := 3
 	bx := tx + (tw-bw)/2
 	by := ty + height - bh - 1
@@ -609,60 +680,72 @@ func (a *App) renderEmptyState(c *Canvas, tx, ty, tw, th int) {
 	theme := a.activeTheme()
 	c.FillRect(tx, ty, tw, th, theme.Canvas)
 
-	items := [][2]string{
-		{"i / Ctrl-B i", "Capture & import live/recent Claude sessions"},
-		{"/ / Ctrl-B /", "Search all active & past sessions"},
-		{"k / Ctrl-B k", "Open Command Palette (actions, themes, jump)"},
-		{"p / Ctrl-B p", "Add a collapsible project section"},
-		{"n / Ctrl-B n", "Spawn a session in the active project"},
-		{"t / Ctrl-B t", "Open ◈ Teammates Manager (.claude/agents/*.md)"},
-		{"o / Ctrl-B o", "Open Tools & Skills Organizer (.claude/)"},
-		{"c / Ctrl-B c", "Cycle theme (Obsidian · Amber · Nord · Paper)"},
-		{"! / Ctrl-B !", "Jump to next session needing response"},
-		{"? / Ctrl-B ?", "Show all keybindings   (q detach)"},
+	type quickItem struct {
+		key   string
+		desc  string
+		style vt.Style
+	}
+	items := []quickItem{
+		{"i / Ctrl-B i", "Capture & import live/recent Claude sessions", theme.PillWorking},
+		{"/ / Ctrl-B /", "Search all active & past sessions", theme.PillWorking},
+		{"k / Ctrl-B k", "Open Command Palette (actions, themes, jump)", theme.PillWorking},
+		{"p / Ctrl-B p", "Add a collapsible project section", theme.PillDone},
+		{"n / Ctrl-B n", "Spawn a session in the active project", theme.PillDone},
+		{"t / Ctrl-B t", "Open ◈ Teammates Manager (.claude/agents/*.md)", theme.ModePillAlt},
+		{"o / Ctrl-B o", "Open Tools & Skills Organizer (.claude/)", theme.ModePillAlt},
+		{"c / Ctrl-B c", "Cycle theme (Obsidian · Amber · Nord · Paper)", theme.AlertBadge},
+		{"! / Ctrl-B !", "Jump to next session needing response", theme.AlertBadge},
+		{"? / Ctrl-B ?", "Show all keybindings   (q detach)", theme.StatusBarKey},
 	}
 
-	cardW := minInt(tw-4, 72)
+	cardW := minInt(tw-4, 74)
 	cardH := len(items) + 4
-	if cardW < 34 || cardH > th-4 {
+	if cardW < 34 || cardH+8 > th {
 		startY := ty + maxInt(1, (th-len(items)-2)/3)
-		c.DrawText(tx+2, startY, tw-4, "◈ muster — Claude Code & Agent Multiplexer", vt.Style{FG: theme.PaneHeaderBold.FG, BG: theme.CanvasBG, Attr: vt.AttrBold})
+		c.DrawGradientText(tx+2, startY, tw-4, "◈ muster — Claude Code & Agent Multiplexer", theme.AccentStart, theme.AccentEnd, theme.CanvasBG, vt.AttrBold)
 		for i, item := range items {
 			if startY+2+i >= ty+th {
 				break
 			}
-			c.DrawText(tx+2, startY+2+i, tw-4, fmt.Sprintf("%-13s  %s", item[0], item[1]), theme.Canvas)
+			c.DrawText(tx+2, startY+2+i, tw-4, fmt.Sprintf("%-13s  %s", item.key, item.desc), theme.Canvas)
 		}
 		return
 	}
 
-	bannerY := ty + maxInt(1, (th-cardH-5)/2)
-	title := "◈  m u s t e r"
-	sub := "Terminal-native Claude Code & agent multiplexer"
-	if bannerY < ty+th {
-		c.DrawText(tx+maxInt(1, (tw-textDisplayWidth(title))/2), bannerY, tw-2, title, vt.Style{FG: theme.PaneHeaderBold.FG, BG: theme.CanvasBG, Attr: vt.AttrBold})
+	logo := []string{
+		"█▀▄▀█ █  █ █▀▀ ▀█▀ █▀▀ █▀▄",
+		"█ ▀ █ █  █ ▀▀█  █  █▀▀ █▀▄",
+		"▀   ▀  ▀▀  ▀▀▀  ▀  ▀▀▀ ▀ ▀",
 	}
-	if bannerY+1 < ty+th {
-		c.DrawText(tx+maxInt(1, (tw-textDisplayWidth(sub))/2), bannerY+1, tw-2, sub, vt.Style{FG: theme.SidebarDim.FG, BG: theme.CanvasBG})
+	bannerY := ty + maxInt(1, (th-cardH-7)/2)
+	for i, row := range logo {
+		if bannerY+i < ty+th {
+			c.DrawGradientText(tx+maxInt(1, (tw-textDisplayWidth(row))/2), bannerY+i, tw-2, row, theme.AccentStart, theme.AccentEnd, theme.CanvasBG, vt.AttrBold)
+		}
+	}
+	sub := "◈  Terminal-native Claude Code & agent multiplexer  ·  v0.1.0"
+	subY := bannerY + len(logo) + 1
+	if subY < ty+th {
+		c.DrawText(tx+maxInt(1, (tw-textDisplayWidth(sub))/2), subY, tw-2, sub, vt.Style{FG: theme.SidebarDim.FG, BG: theme.CanvasBG})
 	}
 
 	cardX := tx + maxInt(2, (tw-cardW)/2)
-	cardY := bannerY + 3
+	cardY := subY + 2
 	c.DrawShadow(cardX, cardY, cardW, cardH, theme.Shadow)
-	c.DrawBox(cardX, cardY, cardW, cardH, "Quick Start", theme.CardBorder, theme.CardTitle, theme.Modal)
+	c.DrawBox(cardX, cardY, cardW, cardH, "Quick Start", theme.ModalBorder, theme.CardTitle, theme.Modal)
 
 	for i, item := range items {
 		ry := cardY + 2 + i
 		if ry >= cardY+cardH-1 {
 			break
 		}
-		keyLabel := " " + item[0] + " "
+		keyLabel := " " + item.key + " "
 		kw := textDisplayWidth(keyLabel)
-		c.FillRect(cardX+2, ry, kw, 1, theme.KeyCap)
-		c.DrawText(cardX+2, ry, kw, keyLabel, theme.KeyCap)
+		c.FillRect(cardX+2, ry, kw, 1, item.style)
+		c.DrawText(cardX+2, ry, kw, keyLabel, item.style)
 		descX := cardX + 2 + kw + 2
 		descW := cardX + cardW - 2 - descX
-		c.DrawText(descX, ry, descW, TruncateEllipsis(item[1], descW), theme.Modal)
+		c.DrawText(descX, ry, descW, TruncateEllipsis(item.desc, descW), theme.Modal)
 	}
 
 	stripY := cardY + cardH + 2
@@ -676,9 +759,46 @@ func (a *App) renderEmptyState(c *Canvas, tx, ty, tw, th int) {
 				}
 			}
 		}
-		telemetry := fmt.Sprintf("Projects %d · Sessions %d · Teammates %d · Skills %d/%d · Theme %s",
-			len(a.projects), len(a.sessions), len(a.teammateList), enabledSkills, totalSkills, theme.DisplayName)
-		c.DrawText(tx+maxInt(1, (tw-textDisplayWidth(telemetry))/2), stripY, tw-2, telemetry, vt.Style{FG: theme.SidebarDim.FG, BG: theme.CanvasBG})
+		type telSeg struct {
+			dot   string
+			dotFG vt.Color
+			text  string
+		}
+		segs := []telSeg{
+			{"● ", theme.BadgeWorking.FG, fmt.Sprintf("Projects %d", len(a.projects))},
+			{"● ", theme.BadgeDone.FG, fmt.Sprintf("Sessions %d", len(a.sessions))},
+			{"◈ ", theme.TeammateGlyph.FG, fmt.Sprintf("Teammates %d", len(a.teammateList))},
+			{"✓ ", theme.BadgeDone.FG, fmt.Sprintf("Skills %d/%d", enabledSkills, totalSkills)},
+			{"✦ ", theme.AccentEnd, theme.DisplayName},
+		}
+		totalW := 0
+		for i, s := range segs {
+			totalW += textDisplayWidth(s.dot) + textDisplayWidth(s.text)
+			if i > 0 {
+				totalW += 3
+			}
+		}
+		cur := tx + maxInt(1, (tw-totalW)/2)
+		limit := tx + tw - 1
+		sepSt := vt.Style{FG: theme.Border.FG, BG: theme.CanvasBG}
+		txtSt := vt.Style{FG: theme.SidebarDim.FG, BG: theme.CanvasBG}
+		for i, s := range segs {
+			if i > 0 {
+				if cur+3 >= limit {
+					break
+				}
+				c.DrawText(cur, stripY, 3, " · ", sepSt)
+				cur += 3
+			}
+			need := textDisplayWidth(s.dot) + textDisplayWidth(s.text)
+			if cur+need > limit {
+				break
+			}
+			c.DrawText(cur, stripY, textDisplayWidth(s.dot), s.dot, vt.Style{FG: s.dotFG, BG: theme.CanvasBG, Attr: vt.AttrBold})
+			cur += textDisplayWidth(s.dot)
+			c.DrawText(cur, stripY, textDisplayWidth(s.text), s.text, txtSt)
+			cur += textDisplayWidth(s.text)
+		}
 	}
 }
 
@@ -716,7 +836,7 @@ func (a *App) renderStatusBar(c *Canvas) {
 	c.DrawText(cur, y, mw, modeLabel, modeSt)
 	cur += mw + 1
 
-	themeBadge := "◈ " + th.DisplayName
+	themeBadge := "● " + th.DisplayName
 	tbW := textDisplayWidth(themeBadge)
 	rightLimit := a.cols - tbW - 2
 	if rightLimit < cur+12 {
@@ -746,7 +866,9 @@ func (a *App) renderStatusBar(c *Canvas) {
 		c.DrawKeyHints(cur, y, rightLimit-cur, th.StatusBarKey, th.StatusBar, th.StatusBarSep, hints)
 	}
 	if a.cols-tbW-1 > cur+4 {
-		c.DrawText(a.cols-tbW-1, y, tbW, themeBadge, th.StatusBar)
+		rx := a.cols - tbW - 1
+		c.DrawText(rx, y, 2, "● ", vt.Style{FG: th.AccentStart, BG: th.HeaderBG, Attr: vt.AttrBold})
+		c.DrawText(rx+2, y, tbW-2, th.DisplayName, th.StatusBar)
 	}
 }
 
@@ -780,6 +902,7 @@ func (a *App) renderTeammatesModal(c *Canvas) {
 			st := th.Modal
 			if i == a.tmCursor {
 				c.FillRect(x+1, y+1+i, listW-1, 1, th.ModalSelected)
+				c.DrawText(x+1, y+1+i, 1, "▎", th.SidebarAccent)
 				st = th.ModalSelected
 			}
 			c.DrawText(x+2, y+1+i, listW-3, TruncateEllipsis(fmt.Sprintf("◈ %-12s [%s]", tm.Name, tm.Scope), listW-3), st)
@@ -851,6 +974,7 @@ func (a *App) renderOrganizerModal(c *Canvas) {
 			st := th.Modal
 			if i == a.orgCursor {
 				c.FillRect(x+1, y+2+i, listW-1, 1, th.ModalSelected)
+				c.DrawText(x+1, y+2+i, 1, "▎", th.SidebarAccent)
 				st = th.ModalSelected
 			}
 			c.DrawText(x+2, y+2+i, listW-3, TruncateEllipsis(fmt.Sprintf("%s %-16s (%s/%s)", mark, sk.Slug, sk.Scope, sk.SourceKind), listW-3), st)
@@ -882,6 +1006,7 @@ func (a *App) renderOrganizerModal(c *Canvas) {
 			st := th.Modal
 			if i == a.orgCursor {
 				c.FillRect(x+1, y+2+i, listW-1, 1, th.ModalSelected)
+				c.DrawText(x+1, y+2+i, 1, "▎", th.SidebarAccent)
 				st = th.ModalSelected
 			}
 			c.DrawText(x+2, y+2+i, listW-3, TruncateEllipsis(fmt.Sprintf("%s %-16s (%s)", mark, m.Name, m.Source), listW-3), st)
@@ -916,6 +1041,7 @@ func (a *App) renderOrganizerModal(c *Canvas) {
 				st := th.Modal
 				if i == a.orgCursor {
 					c.FillRect(x+1, y+2+i, listW-1, 1, th.ModalSelected)
+					c.DrawText(x+1, y+2+i, 1, "▎", th.SidebarAccent)
 					st = th.ModalSelected
 				}
 				tag := "user"
@@ -1002,6 +1128,7 @@ func (a *App) renderAssignSkillModal(c *Canvas) {
 		st := th.Modal
 		if i == a.assignCursor {
 			c.FillRect(x+1, y+2+i, w-2, 1, th.ModalSelected)
+			c.DrawText(x+1, y+2+i, 1, "▎", th.SidebarAccent)
 			st = th.ModalSelected
 		}
 		c.DrawText(x+2, y+2+i, w-4, fmt.Sprintf("%s %s (%s)", has, tm.Name, tm.Scope), st)
@@ -1120,7 +1247,17 @@ func (a *App) renderHelpModal(c *Canvas) {
 		if y+2+i >= y+h-2 {
 			break
 		}
-		c.DrawText(x+2, y+2+i, w-4, l, th.Modal)
+		if i < 2 {
+			c.DrawText(x+2, y+2+i, w-4, l, th.ModalDim)
+			continue
+		}
+		runes := []rune(l)
+		if len(runes) > 16 {
+			c.DrawText(x+2, y+2+i, 16, string(runes[:16]), th.ModalTitle)
+			c.DrawText(x+18, y+2+i, w-20, string(runes[16:]), th.Modal)
+		} else {
+			c.DrawText(x+2, y+2+i, w-4, l, th.Modal)
+		}
 	}
 	c.DrawText(x+2, y+h-2, w-4, "Press Esc or Enter to close", th.ModalDim)
 }

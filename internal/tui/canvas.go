@@ -20,6 +20,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/grassclaw/muster/internal/vt"
@@ -31,12 +32,13 @@ type Canvas struct {
 	curr          [][]vt.Cell
 	prev          [][]vt.Cell
 	forceRedraw   bool
+	trueColor     bool
 	cursorX       int
 	cursorY       int
 	cursorVisible bool
 }
 
-// NewCanvas allocates a Canvas of rows x cols.
+// NewCanvas allocates a Canvas of rows x cols (24-bit truecolor enabled by default).
 func NewCanvas(rows, cols int) *Canvas {
 	if rows < 1 {
 		rows = 1
@@ -50,8 +52,38 @@ func NewCanvas(rows, cols int) *Canvas {
 		curr:        makeCanvasGrid(rows, cols),
 		prev:        makeCanvasGrid(rows, cols),
 		forceRedraw: true,
+		trueColor:   true,
 	}
 	return c
+}
+
+// SetTrueColor toggles 24-bit SGR output vs xterm-256 quantized color fallback.
+func (c *Canvas) SetTrueColor(enabled bool) {
+	if c.trueColor != enabled {
+		c.trueColor = enabled
+		c.forceRedraw = true
+	}
+}
+
+// SupportsTrueColor detects whether the outer terminal emulator supports 24-bit SGR colors.
+func SupportsTrueColor() bool {
+	ct := strings.ToLower(strings.TrimSpace(os.Getenv("COLORTERM")))
+	if strings.Contains(ct, "truecolor") || strings.Contains(ct, "24bit") {
+		return true
+	}
+	tp := strings.ToLower(strings.TrimSpace(os.Getenv("TERM_PROGRAM")))
+	switch tp {
+	case "ghostty", "iterm.app", "wezterm", "vscode", "cursor", "kitty", "alacritty", "warpterminal", "rio", "hyper":
+		return true
+	case "apple_terminal":
+		return false
+	}
+	term := strings.ToLower(strings.TrimSpace(os.Getenv("TERM")))
+	return strings.Contains(term, "-direct") ||
+		strings.Contains(term, "kitty") ||
+		strings.Contains(term, "alacritty") ||
+		strings.Contains(term, "ghostty") ||
+		strings.Contains(term, "wezterm")
 }
 
 // Resize reallocates the canvas when terminal dimensions change.
@@ -258,6 +290,75 @@ func TruncateEllipsis(s string, maxCols int) string {
 	return b.String()
 }
 
+// DrawGradientText renders text with each rune's foreground linearly interpolated between startFG and endFG.
+func (c *Canvas) DrawGradientText(x, y, maxW int, text string, startFG, endFG, bg vt.Color, attr vt.Attr) {
+	if y < 0 || y >= c.rows || maxW <= 0 || text == "" {
+		return
+	}
+	runes := []rune(text)
+	totalW := textDisplayWidth(text)
+	if totalW <= 0 {
+		return
+	}
+	col := x
+	limit := x + maxW
+	if limit > c.cols {
+		limit = c.cols
+	}
+	pos := 0
+	for _, r := range runes {
+		if col >= limit {
+			break
+		}
+		w := vt.RuneWidth(r)
+		if w == 0 {
+			continue
+		}
+		if w == 2 && col+1 >= limit {
+			break
+		}
+		t := 0.0
+		if totalW > 1 {
+			t = float64(pos) / float64(totalW-1)
+		}
+		st := vt.Style{FG: LerpColor(startFG, endFG, t), BG: bg, Attr: attr}
+		if col >= 0 {
+			c.curr[y][col] = vt.Cell{Rune: r, Width: uint8(w), Style: st}
+			if w == 2 && col+1 < c.cols {
+				c.curr[y][col+1] = vt.Cell{Rune: 0, Width: 0, Style: st}
+			}
+		}
+		col += w
+		pos += w
+	}
+}
+
+// LerpColor linearly interpolates between two RGB colors with t clamped to [0, 1].
+func LerpColor(a, b vt.Color, t float64) vt.Color {
+	if t <= 0 {
+		return a
+	}
+	if t >= 1 {
+		return b
+	}
+	lerpByte := func(x, y uint8) uint8 {
+		v := float64(x) + (float64(y)-float64(x))*t
+		if v <= 0 {
+			return 0
+		}
+		if v >= 255 {
+			return 255
+		}
+		return uint8(v + 0.5)
+	}
+	return vt.Color{
+		Kind: vt.ColorRGB,
+		R:    lerpByte(a.R, b.R),
+		G:    lerpByte(a.G, b.G),
+		B:    lerpByte(a.B, b.B),
+	}
+}
+
 func textDisplayWidth(s string) int {
 	cols := 0
 	for _, r := range s {
@@ -289,7 +390,7 @@ func (c *Canvas) Flush(w io.Writer) error {
 				fmt.Fprintf(&buf, "\x1b[%d;%dH", y+1, x+1)
 			}
 			if !hasStyle || cell.Style != activeStyle {
-				writeSGR(&buf, cell.Style)
+				writeSGR(&buf, cell.Style, c.trueColor)
 				activeStyle = cell.Style
 				hasStyle = true
 			}
@@ -352,7 +453,7 @@ func (c *Canvas) ANSIString() string {
 				continue
 			}
 			if !hasStyle || cell.Style != activeStyle {
-				writeSGR(&buf, cell.Style)
+				writeSGR(&buf, cell.Style, c.trueColor)
 				activeStyle = cell.Style
 				hasStyle = true
 			}
@@ -371,7 +472,7 @@ func (c *Canvas) ANSIString() string {
 	return buf.String()
 }
 
-func writeSGR(buf *bytes.Buffer, st vt.Style) {
+func writeSGR(buf *bytes.Buffer, st vt.Style, trueColor bool) {
 	buf.WriteString("\x1b[0")
 	if st.Attr&vt.AttrBold != 0 {
 		buf.WriteString(";1")
@@ -401,15 +502,56 @@ func writeSGR(buf *bytes.Buffer, st vt.Style) {
 	case vt.ColorIndexed:
 		fmt.Fprintf(buf, ";38;5;%d", st.FG.Index)
 	case vt.ColorRGB:
-		fmt.Fprintf(buf, ";38;2;%d;%d;%d", st.FG.R, st.FG.G, st.FG.B)
+		if trueColor {
+			fmt.Fprintf(buf, ";38;2;%d;%d;%d", st.FG.R, st.FG.G, st.FG.B)
+		} else {
+			fmt.Fprintf(buf, ";38;5;%d", rgbToANSI256(st.FG.R, st.FG.G, st.FG.B))
+		}
 	}
 	switch st.BG.Kind {
 	case vt.ColorIndexed:
 		fmt.Fprintf(buf, ";48;5;%d", st.BG.Index)
 	case vt.ColorRGB:
-		fmt.Fprintf(buf, ";48;2;%d;%d;%d", st.BG.R, st.BG.G, st.BG.B)
+		if trueColor {
+			fmt.Fprintf(buf, ";48;2;%d;%d;%d", st.BG.R, st.BG.G, st.BG.B)
+		} else {
+			fmt.Fprintf(buf, ";48;5;%d", rgbToANSI256(st.BG.R, st.BG.G, st.BG.B))
+		}
 	}
 	buf.WriteByte('m')
+}
+
+var cubeSteps = [6]uint8{0, 95, 135, 175, 215, 255}
+
+func rgbToANSI256(r, g, b uint8) uint8 {
+	cubeIdx := func(v uint8) int {
+		best := 0
+		bestDist := 1 << 30
+		for i, step := range cubeSteps {
+			d := int(v) - int(step)
+			if d*d < bestDist {
+				bestDist = d * d
+				best = i
+			}
+		}
+		return best
+	}
+	ri, gi, bi := cubeIdx(r), cubeIdx(g), cubeIdx(b)
+	cr, cg, cb := cubeSteps[ri], cubeSteps[gi], cubeSteps[bi]
+	dr, dg, db := int(r)-int(cr), int(g)-int(cg), int(b)-int(cb)
+	bestIdx := uint8(16 + 36*ri + 6*gi + bi)
+	bestDist := dr*dr + dg*dg + db*db
+
+	for i := 0; i < 24; i++ {
+		gv := 8 + i*10
+		d1, d2, d3 := int(r)-gv, int(g)-gv, int(b)-gv
+		dist := d1*d1 + d2*d2 + d3*d3
+		if dist < bestDist {
+			bestDist = dist
+			bestIdx = uint8(232 + i)
+		}
+	}
+	return bestIdx
 }
 
 func makeCanvasGrid(rows, cols int) [][]vt.Cell {

@@ -792,11 +792,45 @@ func TestAppThemesCommandPaletteAndQuickJump(t *testing.T) {
 		t.Fatalf("Ctrl-B 1 failed: focus=%q mode=%v", app.focusSessionID, app.mode)
 	}
 
-	// 5) Empty welcome screen keeps direct welcome quick-start card copy.
+	// 5) Empty welcome screen keeps direct welcome quick-start card copy and block wordmark.
 	emptyApp := NewApp(&fakeBackend{}, home, t.TempDir())
 	emptyPlain := emptyApp.RenderToString(120, 36, false)
-	if !strings.Contains(emptyPlain, "i / Ctrl-B i") || !strings.Contains(emptyPlain, "Quick Start") {
-		t.Fatalf("empty screen missing quick start card:\n%s", emptyPlain)
+	for _, want := range []string{"█▀▄▀█", "Quick Start", "i / Ctrl-B i"} {
+		if !strings.Contains(emptyPlain, want) {
+			t.Fatalf("empty screen missing %q:\n%s", want, emptyPlain)
+		}
+	}
+}
+
+func TestCanvasANSI256FallbackAndGradientText(t *testing.T) {
+	c := NewCanvas(2, 24)
+	th := ThemeByName("obsidian")
+	c.DrawGradientText(0, 0, 24, "MUSTER", th.AccentStart, th.AccentEnd, th.CanvasBG, vt.AttrBold)
+	c.SetTrueColor(false)
+
+	var out bytes.Buffer
+	if err := c.Flush(&out); err != nil {
+		t.Fatal(err)
+	}
+	sgr := out.String()
+	if strings.Contains(sgr, ";38;2;") || strings.Contains(sgr, ";48;2;") {
+		t.Fatalf("256-color mode unexpectedly emitted 24-bit SGR: %q", sgr)
+	}
+	if !strings.Contains(sgr, ";38;5;") || !strings.Contains(sgr, ";48;5;") {
+		t.Fatalf("256-color mode missing ;38;5; / ;48;5; SGR: %q", sgr)
+	}
+
+	samples := []vt.Color{
+		th.CanvasBG,
+		th.AccentStart,
+		ThemeByName("amber").AccentStart,
+		ThemeByName("paper").CanvasBG,
+	}
+	for _, col := range samples {
+		idx := rgbToANSI256(col.R, col.G, col.B)
+		if idx < 16 {
+			t.Fatalf("rgbToANSI256(%+v) = %d, want >= 16", col, idx)
+		}
 	}
 }
 
